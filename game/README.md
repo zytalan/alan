@@ -69,6 +69,45 @@ susu in Ghana, a chama in Kenya, a tanda in Mexico, an arisan in Indonesia, a hu
 China), British Gas shares in 1986, Russia's privatisation vouchers in 1992–93, the
 housing booms of 2004–06 in the US, Spain, Ireland and Britain, and the 2020 lockdowns.
 
+## The big forks
+
+Some choices shape everything after them, so they ask more and reach further.
+
+**Who you marry.** You meet people where your earlier choices put you: classmates at university
+(more often with degrees and well-off parents, especially at a selective one, and studying what
+you study), colleagues who earn close to what you do, your parents' street, friends, a dating app,
+or people abroad if you travelled or emigrated. Each person has a way with money (saver, steady or
+spender), drive at work, a wish for children or not, a family that is well off, ordinary or
+struggling, a warmth between you, and possibly debts or a health problem. You see one or two of
+these when you meet, learn more the longer you date (a slow courtship can uncover debts), and the
+rest after the wedding. Then they matter: a spender's household keeps less, an ambitious partner's
+pay grows faster and may come with a job offer that means moving, warmth sets how happy you are
+together and how likely it lasts, wanting different things about children wears a marriage down,
+well-off in-laws may help with a home and struggling ones may need help, hidden debts surface as a
+letter from a debt collector, and a hidden illness comes back years later. Turn someone kind down
+and they may cross your path again.
+
+**Which school.** Secondary school can be the local one, a selective school you sit an exam for, or
+a private one your parents pay for, and either helps with university later. University is a
+choice of kind: a selective one (harder to get into, dearer, a 10% pay edge that fades over
+fifteen years, a bigger network and classmates who may come back with a startup), a public one
+nearby, or an open or distance university (cheap and easy to get into, with a 10% pay penalty
+that fades the same way).
+
+**Your major.** A year or two in, you may have second thoughts: switch major (starting that
+degree over), add a second major (a year longer, and jobs in both fields open to you), or drop out,
+in tech and business after 1995 to build a startup. Some majors bring their own forks later:
+lawyers choose between the partner track, moving in-house and public interest work, and doctors
+between specialising (four lean years, then much more pay), family medicine, and practising in a
+richer country.
+
+**When school ends.** Besides university, training, work or a stall, the year you leave school
+offers an apprenticeship (paid, no fees, a year longer), a gap year of travel (and the people you
+meet on the road), national service where it's the law (Korea, Israel, Singapore and others) or
+joining the forces elsewhere, the family farm or firm when there is one (which may pass to you),
+going to work abroad, staying home to help a struggling family, three years chasing a dream in
+music, art or sport (a few make it), or following the person you're seeing to their city.
+
 ## Careers
 
 At university you pick one of seven majors: computer science, engineering, business and

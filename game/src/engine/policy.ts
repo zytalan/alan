@@ -73,11 +73,43 @@ export const typical: Chooser = (s, d) => {
     case "stay_in_school":
       return r < 0.55 ? "stay" : "leave";
     case "after_school": {
+      // where service is the law, most young men do it first; a few take the family's path or travel
+      const r2 = (r * 7.31) % 1;
+      if (ok.includes("service") && r2 < 0.6) return "service";
+      if (ok.includes("family") && r2 > 0.6 && r2 < 0.85) return "family";
+      if (ok.includes("apprentice") && r2 > 0.95) return "apprentice";
       const pUni = Number(d.payload.pUni ?? 0);
       if (ok.includes("uni") && pUni > 0.35 && r < 0.4 + s.familyPct * 0.6) return "uni";
       if (r < 0.35) return prefer(d, "voc", "work");
       return "work";
     }
+    case "secondary_choice":
+      if (ok.includes("private") && r < 0.3) return "private";
+      return r < 0.75 ? "local" : "exam";
+    case "choose_uni": {
+      const p = (d.payload.p as Record<string, number> | undefined) ?? {};
+      if (ok.includes("selective") && (p.selective ?? 0) > 0.5 && r < 0.4) return "selective";
+      if (ok.includes("ordinary") && (p.ordinary ?? 0) > 0.25) return "ordinary";
+      return prefer(d, "open", "ordinary");
+    }
+    case "switch_major":
+      return r < 0.7 ? "stay" : r < 0.85 ? prefer(d, "switch", "stay") : r < 0.92 ? prefer(d, "double", "stay") : "drop";
+    case "law_track":
+      return r < 0.5 ? "push" : r < 0.85 ? "inhouse" : "public";
+    case "law_partner":
+      return prefer(d, "ok", "stay");
+    case "med_track":
+      return r < 0.55 ? "special" : r < 0.9 ? "gp" : prefer(d, "abroad", "gp");
+    case "gap_friend":
+      return r < 0.3 ? "go" : "no";
+    case "family_handover":
+      return r < 0.7 ? "take" : "sell";
+    case "family_thanks":
+      return "take";
+    case "passion_result":
+      return prefer(d, "go", r < 0.5 ? "work" : "keep");
+    case "alumni":
+      return r < 0.15 ? "join" : r < 0.4 ? "invest" : "no";
     case "rejected":
       return r < 0.3 ? "voc" : "work";
     case "grad_next":
@@ -141,6 +173,15 @@ export const typical: Chooser = (s, d) => {
     case "debt_crisis":
       if (ok.includes("home") && r < 0.3) return "home";
       return prefer(d, "family", s.consumerDebt > 2 * (s.history[s.history.length - 1]?.income ?? 0) ? "bankrupt" : "pay", "bankrupt", "pay");
+    case "partner_debt":
+      return r < 0.6 ? "pay" : r < 0.95 ? "theirs" : "leave";
+    case "inlaws":
+      return d.payload.gift != null ? (r < 0.5 ? "home" : r < 0.9 ? "take" : "no") : r < 0.45 ? "help" : r < 0.85 ? "once" : "no";
+    case "partner_ill":
+      return Number(d.payload.cost ?? 0) <= liquid(s) ? "treat" : r < 0.5 ? "basic" : "care";
+    case "partner_career":
+      return r < 0.4 ? "go" : r < 0.65 ? "apart" : "stay";
+    case "romance_back":
     case "romance":
       if (ok.includes("prenup") && r < 0.25) return "prenup";
       return r < 0.75 ? "yes" : "no";

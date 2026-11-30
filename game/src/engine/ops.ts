@@ -11,7 +11,7 @@ import { econ, intlToUsd, toIntl2021, type YearEcon } from "./macro";
 import { deskValue } from "./markets";
 import { stream, type Rng } from "./rng";
 import {
-  ASSET_KEYS, EDU_ORDER, type Allocation, type AssetKey, type BizType, type Edu, type LifeState, type Property,
+  ASSET_KEYS, EDU_ORDER, type Allocation, type AssetKey, type BizType, type Edu, type Field, type LifeState, type Property,
   type Due, type Recurring, type Stats, type Stock, type Tone, type Trade,
 } from "./types";
 import { country, devLevel, nearest } from "./world";
@@ -521,7 +521,14 @@ function offerWeight(s: LifeState, o: Occupation): number {
 function fieldOk(s: LifeState, o: Occupation): boolean {
   if (o.trades && s.edu === "vocational" && s.trade == null) return true; // trained before trades were recorded
   if (s.trade && o.trades?.includes(s.trade)) return true;
+  if (s.flags.secondField && o.fields?.includes(s.flags.secondField as Field)) return true; // a double major opens both doors
   return !!s.field && !!o.fields?.includes(s.field);
+}
+
+/** Where you studied still shows in your pay early on: a selective university's name opens doors, an open one's doesn't. Fades over fifteen years. */
+export function schoolEdge(s: LifeState): number {
+  if (!eduAtLeast(s.edu, "bachelor") || s.flags.uniTier == null) return 1;
+  return 1 + 0.1 * (Number(s.flags.uniTier) - 1) * Math.max(0, 1 - s.workYears / 15);
 }
 
 /** The job a trade mainly trains people for. */
@@ -595,7 +602,7 @@ export function startingPay(s: LifeState, o: Occupation): number {
 }
 
 export function payMultiple(s: LifeState, o: Occupation, r: Rng, exp = fieldExp(s, o.industry)): number {
-  let mult = basePay(s, o, exp, s.year + 1) * tradeEdge(s, o);
+  let mult = basePay(s, o, exp, s.year + 1) * tradeEdge(s, o) * schoolEdge(s);
   mult *= Math.exp(r.normal(-(o.spread ** 2) / 2, o.spread)) * (0.85 + s.stats.skill / 400);
   return Math.max(0.15, mult);
 }
@@ -664,7 +671,7 @@ export function areaGrowth(s: LifeState, area: Area, year: number): number {
 
 /** What a job would pay you, before luck: what you'd hear before applying. */
 function expectedPay(s: LifeState, o: Occupation): number {
-  return basePay(s, o, fieldExp(s, o.industry), s.year) * tradeEdge(s, o) * (0.85 + s.stats.skill / 400);
+  return basePay(s, o, fieldExp(s, o.industry), s.year) * tradeEdge(s, o) * schoolEdge(s) * (0.85 + s.stats.skill / 400);
 }
 
 const TRADE_NEED: Record<string, string> = {

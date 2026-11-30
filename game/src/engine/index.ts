@@ -6,6 +6,7 @@ export {
   repayDebt, sellHolding, sellHome, setAllocation, setLifestyle, stockMarket, tradeAsset, ASSET_LABEL, type CareerAction,
 } from "./life";
 export { lifeCode, newGame, parseLifeCode, steady, typical, runLife } from "./policy";
+export { partnerLine } from "./partner";
 export { buildReport, toToday, lifetimeWealth, type Report } from "./report";
 export { memories, type Memory } from "./memories";
 export {
