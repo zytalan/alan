@@ -12,6 +12,7 @@ import { AREA_OF, AREAS, industryGrowth, INDUSTRY_NAMES, recentGrowth, type Area
 import { econ, type YearEcon } from "./macro";
 import { rentShare, standsEmpty } from "./invest";
 import { referenceHealth } from "./mortality";
+import { andList, babyFactor, describe, divorceFactor, drawSuitor, learnMore, metText, toPartner, traitText } from "./partner";
 import { liquidateDesk, shrinkDesk } from "./desk";
 import {
   addDue, adult, annuity, areaChoices, areaGrowth, buyProperty, buyStock, bump, canStartBusiness, careAid, careCost, clamp, commit, commitments, consumerRate, dev, ec,
@@ -22,8 +23,8 @@ import {
 import { stream, type Rng } from "./rng";
 import { admissionChance, schoolYears, startSchool, tuitionPerYear, universityClosed } from "./school";
 import {
-  ASSET_KEYS, type Allocation, type AssetKey, type BizType, type Decision, type DecisionOption, type Edu, type Field,
-  type LifeState, type Stock, type Trade,
+  ASSET_KEYS, type Allocation, type AssetKey, type BizType, type Decision, type DecisionOption, type Field,
+  type LifeState, type Stock, type Suitor, type Trade,
 } from "./types";
 import { country, countryIn, countryIsos, devLevel, nearest } from "./world";
 
@@ -167,6 +168,38 @@ export function lookForWork(s: LifeState, payload: Record<string, unknown> = {})
 /** Back to school: a graduate to a higher degree, anyone else to the choice school leavers get. */
 export function backToSchool(s: LifeState): void {
   enqueue(s, s.edu === "bachelor" || s.edu === "master" ? "grad_next" : "after_school");
+}
+
+// ------------------------------------------------------------------ leaving school
+
+/** Kinds of university: harder to get into, dearer, and full of different people. */
+export const UNI_TIERS = [
+  { id: "selective", tier: 2, label: "A selective university", hint: "better first jobs, richer classmates, alumni who open doors" },
+  { id: "ordinary", tier: 1, label: "A public university nearby", hint: "the usual route" },
+  { id: "open", tier: 0, label: "An open or distance university", hint: "cheap and easy to get into, but fewer doors open" },
+] as const;
+
+// where young men (and in Israel everyone) are called up; elsewhere the forces take volunteers
+const CONSCRIPTION: Record<string, "men" | "all"> = { KOR: "men", SGP: "men", ISR: "all", TUR: "men", RUS: "men", EGY: "men", VNM: "men", IRN: "men", CHE: "men", GRC: "men", AUT: "men", FIN: "men", NOR: "all", ERI: "all", UKR: "men", COL: "men", THA: "men" };
+
+function serviceRule(s: LifeState): "conscript" | "volunteer" | null {
+  const rule = CONSCRIPTION[s.country];
+  if (rule === "all" || (rule === "men" && s.sex === "M")) return "conscript";
+  return s.age <= 25 ? "volunteer" : null;
+}
+
+/** Work in the family's own business or farm, if they have one. */
+function familyWork(s: LifeState): { occ: string; title: string; pay: number; label: string; hint: string } | null {
+  if (!(s.parents.alive[0] || s.parents.alive[1])) return null;
+  const agr = (nearest(s.country, "agr", s.birthYear) ?? 30) / 100;
+  if (s.parents.incomeMult >= 5) return { occ: "manager", title: "Manager in the family firm", pay: 0.9, label: "Join the family business", hint: "A job waiting for you, and one day the business" };
+  if (s.parents.incomeMult < 0.9 && agr > 0.4) return { occ: "farmer", title: "Farmer", pay: 1, label: "Work on the family farm", hint: "Work you know; the land may be yours one day" };
+  return null;
+}
+
+function frailOrPoorHome(s: LifeState): boolean {
+  const old = ([0, 1] as const).some((i) => s.parents.alive[i] && s.age + s.parents.ageAtBirth[i] >= 60);
+  return (s.parents.alive[0] || s.parents.alive[1]) && (old || s.familyPct < 0.3);
 }
 
 const MIGRATION: Record<string, string[]> = {
@@ -588,9 +621,10 @@ const DEFS: EventDef[] = [
     build: (s, c) => {
       const pUni = admissionChance(s, "bachelor");
       const pVoc = admissionChance(s, "vocational");
-      const tuition = tuitionPerYear(s, "bachelor");
+      const tuition = tuitionPerYear(s, "bachelor", false, undefined, 1);
       const stall = canStartBusiness(s, "stall");
       const abroadOk = s.familyPct >= 0.85 && dev(s) < 0.85;
+      const first = !s.flags.leftSchool; // the wider choices come once, the year you leave school
       const options = [
         o("uni", "Apply to university", `Admission chance ${pct(pUni)} · tuition ${fmt(s, tuition)}/yr`, universityClosed(s) && "Universities are closed"),
         o("voc", "Vocational training (2 years)", `Admission chance ${pct(pVoc)}`),
@@ -598,6 +632,21 @@ const DEFS: EventDef[] = [
         o("stall", "Start a street stall", `Costs ${fmt(s, stall.cost)}`, !stall.ok && stall.reason),
       ];
       if (abroadOk) options.push(o("abroad", "Study abroad", `About ${fmt(s, tuitionPerYear(s, "bachelor", true))}/yr — your family pays`));
+      if (first) {
+        options.push(o("apprentice", "An apprenticeship (3 years)", "Learn a trade on the job, paid as you go, no fees"));
+        const gapCost = 0.3 * c.w;
+        if (s.familyPct >= 0.45 || liquid(s) >= gapCost) options.push(o("gap", "Take a gap year to travel", `About ${fmt(s, gapCost)} · see the world, meet people, decide later`));
+        const svc = serviceRule(s);
+        if (svc === "conscript") options.push(o("service", "Do your national service now", "Two years, a small wage; then decide"));
+        else if (svc === "volunteer") options.push(o("army", "Join the armed forces", "A steady wage and training from day one"));
+        const fam = familyWork(s);
+        if (fam) options.push(o("family", fam.label, fam.hint));
+        const away = destinations(s);
+        if (away.length && dev(s) < 0.75) options.push(o("workabroad", `Go to work in ${countryIn(away[0])}`, "Leave home young; wages are higher, starting over is hard"));
+        if (frailOrPoorHome(s)) options.push(o("care", "Stay home to help the family", "A year for them, not you"));
+        options.push(o("passion", "Chase a dream: music, art or sport", "Three lean years; a few make it"));
+        if (s.dating) options.push(o("follow", `Follow ${s.flags.datingName} to their city`, "Love first; you'll find work there"));
+      }
       return {
         title: "School's out",
         body: `You're ${s.age}. ${c.e.recession ? "The economy is in a slump. " : ""}What next?`,
@@ -606,15 +655,9 @@ const DEFS: EventDef[] = [
       };
     },
     resolve: (s, c, p, opt) => {
-      if (opt === "uni") {
-        if (c.r.chance(Number(p.pUni))) {
-          log(s, "You get into university!", "good");
-          enqueue(s, "choose_field");
-        } else {
-          log(s, "Your university applications are rejected.", "bad");
-          enqueue(s, "rejected");
-        }
-      } else if (opt === "voc") {
+      s.flags.leftSchool = true;
+      if (opt === "uni") enqueue(s, "choose_uni", { pUni: p.pUni });
+      else if (opt === "voc") {
         if (c.r.chance(Number(p.pVoc))) {
           log(s, "You get a place on a training course.", "good");
           enqueue(s, "choose_trade");
@@ -627,8 +670,472 @@ const DEFS: EventDef[] = [
         enqueue(s, "start_business", { only: "stall" });
       } else if (opt === "abroad") {
         s.flags.abroad = true;
+        s.flags.uniTier = 2;
         enqueue(s, "choose_field", { abroad: true });
+      } else if (opt === "apprentice") enqueue(s, "choose_trade", { apprentice: true });
+      else if (opt === "gap") {
+        pay(s, 0.3 * c.w);
+        s.flags.travelled = true;
+        s.flags.busyUntil = s.year;
+        s.flags.retakeYear = s.year + 1;
+        bump(s, "happiness", 6);
+        bump(s, "network", 4);
+        log(s, `You set off to see the world. ${c.r.pick(["Hostels, night buses and new friends.", "You pick fruit, wash dishes and keep moving.", "You come back a little different."])}`, "milestone");
+        if (c.r.chance(0.25)) followUp(s, "gap_friend", c.r.int(3, 9));
+      } else if (opt === "service" || opt === "army") {
+        const yrs = opt === "service" ? 2 : 4;
+        commit(s, { key: "service", label: opt === "service" ? "National service pay" : "Army pay", wage: opt === "service" ? 0.25 : 0.8, until: s.year + yrs - 1, health: 1 });
+        s.flags.busyUntil = s.year + yrs - 1;
+        s.flags.retakeYear = s.year + yrs;
+        s.flags.served = true;
+        bump(s, "skill", 3);
+        bump(s, "network", 4);
+        bump(s, "happiness", -3);
+        log(s, opt === "service" ? "You report for national service." : "You join the armed forces.", "milestone");
+      } else if (opt === "family") {
+        const fam = familyWork(s)!;
+        const occ = OCC[fam.occ];
+        takeJob(s, { occ: fam.occ, title: fam.title, mult: payMultiple(s, occ, c.r) * fam.pay, employer: "the family business" });
+        s.livingWithParents = true;
+        s.flags.familyBiz = fam.occ;
+        log(s, `You go to work in the family ${fam.occ === "farmer" ? "farm" : "business"}.`, "milestone");
+        followUp(s, "family_handover", c.r.int(10, 20));
+      } else if (opt === "workabroad") {
+        const dest = destinations(s)[0];
+        moveCountry(s, dest);
+        bump(s, "happiness", -2);
+        log(s, `You leave home for ${countryIn(dest)}, with a bag and a phone number.`, "milestone");
+        lookForWork(s, { title: "A new country", body: `You're in ${countryIn(dest)} and need work.` });
+      } else if (opt === "care") {
+        s.flags.busyUntil = s.year;
+        s.flags.retakeYear = s.year + 1;
+        s.parents.incomeMult *= 1.05;
+        bump(s, "happiness", -2);
+        bump(s, "network", -2);
+        log(s, "You stay home for a year to help your family.", "neutral");
+        if (s.parents.alive[0] || s.parents.alive[1]) followUp(s, "family_thanks", c.r.int(8, 20));
+      } else if (opt === "passion") {
+        s.flags.busyUntil = s.year + 2;
+        s.flags.passion = c.r.pick(["music", "art", "sport"]);
+        commit(s, { key: "passion", label: "Odd jobs while chasing a dream", wage: 0.35, until: s.year + 2, happiness: 2 });
+        log(s, `You give yourself three years to make it in ${s.flags.passion}.`, "milestone");
+        followUp(s, "passion_result", 3);
+      } else if (opt === "follow") {
+        bump(s, "network", -4);
+        bump(s, "happiness", 4);
+        s.flags.datingSince = Number(s.flags.datingSince ?? s.year) - 1; // you'll be ready to settle sooner
+        if (s.suitor) s.suitor.traits.warmth = clamp(s.suitor.traits.warmth + 0.2, -1, 1);
+        log(s, `You move to be with ${s.flags.datingName}.`, "milestone");
+        lookForWork(s);
       }
+    },
+  },
+  {
+    id: "choose_uni",
+    tag: "life",
+    build: (s) => {
+      const tiers = UNI_TIERS.map((u) => ({ ...u, p: u.tier === 0 ? 0.95 : admissionChance(s, "bachelor", undefined, u.tier), fee: tuitionPerYear(s, "bachelor", false, undefined, u.tier) }));
+      const tried = (s.flags.uniTried as string | undefined)?.split(",") ?? [];
+      return {
+        title: "Where to apply",
+        body: tried.length ? "One door has closed. Where else?" : "Which kind of university? The better ones are harder to get into, cost more, and change who you'll know.",
+        options: tiers.map((u) =>
+          o(u.id, u.label, `Admission chance ${pct(u.p)} · ${fmt(s, u.fee)}/yr · ${u.hint}`, tried.includes(u.id) && "Already turned down"),
+        ),
+        payload: { p: Object.fromEntries(tiers.map((u) => [u.id, u.p])) },
+      };
+    },
+    resolve: (s, c, p, opt) => {
+      const u = UNI_TIERS.find((x) => x.id === opt)!;
+      if (c.r.chance(Number((p.p as Record<string, number>)[opt]))) {
+        s.flags.uniTier = u.tier;
+        delete s.flags.uniTried;
+        log(s, u.tier === 2 ? "You get into a selective university!" : u.tier === 0 ? "You enrol at an open university." : "You get into university!", "good");
+        enqueue(s, "choose_field");
+      } else {
+        log(s, u.tier === 2 ? "The selective universities turn you down." : "Your university applications are rejected.", "bad");
+        const tried = [...((s.flags.uniTried as string | undefined)?.split(",") ?? []), opt];
+        s.flags.uniTried = tried.join(",");
+        if (u.tier === 2) enqueue(s, "choose_uni");
+        else {
+          delete s.flags.uniTried;
+          enqueue(s, "rejected");
+        }
+      }
+    },
+  },
+  {
+    id: "secondary_choice",
+    tag: "childhood",
+    build: (s, c) => {
+      const pExam = clamp(1 / (1 + Math.exp(-(s.stats.skill + 10 * s.familyPct - 42) / 6)), 0.03, 0.9);
+      const fee = 0.25 * c.w;
+      const priv = s.familyPct >= 0.7 && dev(s) >= 0.35;
+      return {
+        title: "Which secondary school?",
+        body: "Primary school is over. Your parents ask where you want to go next.",
+        options: [
+          o("local", "The local school", "With your friends"),
+          o("exam", "Sit the entrance exam for a selective school", `Chance about ${pct(pExam)}`),
+          ...(priv ? [o("private", "A private school", `${fmt(s, fee)} a year, paid by your parents`)] : []),
+        ],
+        payload: { pExam },
+      };
+    },
+    resolve: (s, c, p, opt) => {
+      if (opt === "exam") {
+        if (c.r.chance(Number(p.pExam))) {
+          s.flags.secTier = 2;
+          bump(s, "skill", 4);
+          log(s, "You pass the entrance exam for a selective school.", "good");
+        } else {
+          bump(s, "happiness", -3);
+          log(s, "You miss the cut for the selective school and go to the local one.", "bad");
+        }
+      } else if (opt === "private") {
+        s.flags.secTier = 1;
+        s.parents.wealthMult = Math.max(0, s.parents.wealthMult - 1.5);
+        bump(s, "network", 6);
+        bump(s, "skill", 2);
+        log(s, "You start at a private school.", "neutral");
+      }
+    },
+  },
+  {
+    id: "gap_friend",
+    tag: "career",
+    followUp: true,
+    build: (s) => {
+      if (s.age > 45 || s.retired) return null;
+      const away = destinations(s);
+      const where = away.length ? countryIn(away[0]) : "another city";
+      return {
+        title: "A friend from the road",
+        body: `Someone you met on your gap year now runs a small company in ${where}. They offer you a job: about a third more than you earn now.`,
+        options: [o("go", "Go", away.length ? "A new country" : "A new city"), o("no", "Stay where you are")],
+        payload: { dest: away[0] ?? null },
+      };
+    },
+    resolve: (s, c, p, opt) => {
+      if (opt !== "go") return;
+      if (p.dest) moveCountry(s, String(p.dest));
+      const occ = OCC[s.job?.occ ?? "sales"];
+      const mult = Math.max(payMultiple(s, occ, c.r), (s.job?.mult ?? 0.8) * 1.33);
+      takeJob(s, { occ: occ.id, title: s.job?.title ?? occ.title, mult, employer: "a friend's company" });
+      bump(s, "happiness", 4);
+      log(s, `You take a job with an old friend from the road${p.dest ? ` in ${countryIn(String(p.dest))}` : ""}.`, "milestone");
+    },
+  },
+  {
+    id: "family_handover",
+    tag: "business",
+    followUp: true,
+    build: (s, c) => {
+      if (s.flags.familyBiz == null || !s.job || s.job.occ !== s.flags.familyBiz || s.business) return null;
+      const farm = s.flags.familyBiz === "farmer";
+      return {
+        title: farm ? "The farm is yours" : "Your parents step back",
+        body: farm ? "Your parents can't work the land any more. It passes to you." : "Your parents want to retire and hand you the firm.",
+        options: [
+          o("take", farm ? "Take over the farm" : "Take over the firm", "Its profit is yours, and so are its troubles"),
+          o("sell", "Sell it and do something else", `About ${fmt(s, (farm ? 2 : 6) * c.w)} split with your siblings`),
+        ],
+      };
+    },
+    resolve: (s, c, _p, opt) => {
+      const farm = s.flags.familyBiz === "farmer";
+      delete s.flags.familyBiz;
+      if (opt === "sell") {
+        const got = ((farm ? 2 : 6) * W(s)) / (1 + s.siblings);
+        invest(s, got);
+        log(s, `You sell the family ${farm ? "farm" : "business"}. Your share: ${fmt(s, got)}.`, "money");
+        return;
+      }
+      if (farm) {
+        const v = 2 * W(s);
+        s.properties.push({ id: `p${s.year}-${s.properties.length}`, kind: "rental", use: "farm", value: v, price: v, mortgage: 0, rate: 0, payment: 0, bought: s.year });
+        log(s, "You take over the family farm.", "milestone");
+        return;
+      }
+      const type = "trading";
+      s.holdings.cash += BIZ[type].cost * W(s);
+      if (startBusiness(s, type, c.r) && s.business) {
+        s.business.scale = 3;
+        s.business.name = `${s.name.split(" ").slice(-1)[0]} & Family`;
+        s.job = null;
+        log(s, `You take over ${s.business.name}.`, "milestone");
+      }
+    },
+  },
+  {
+    id: "family_thanks",
+    tag: "money",
+    followUp: true,
+    build: (s, c) => {
+      if (!(s.parents.alive[0] || s.parents.alive[1]) || s.parents.wealthMult < 0.5) return null;
+      const gift = Math.min(s.parents.wealthMult * 0.3, 3) * c.w;
+      return {
+        title: "They haven't forgotten",
+        body: `Your parents remember the year you stayed home for them. They want you to have ${fmt(s, gift)} now, while they can see you enjoy it.`,
+        options: [o("take", "Thank them and take it"), o("no", "Tell them to keep it for themselves")],
+        payload: { gift },
+      };
+    },
+    resolve: (s, _c, p, opt) => {
+      if (opt === "take") {
+        const gift = Number(p.gift);
+        s.parents.wealthMult = Math.max(0, s.parents.wealthMult - gift / W(s));
+        invest(s, gift);
+        log(s, `Your parents give you ${fmt(s, gift)}.`, "good");
+      } else bump(s, "happiness", 2);
+    },
+  },
+  {
+    id: "passion_result",
+    tag: "career",
+    followUp: true,
+    build: (s, c) => {
+      const what = String(s.flags.passion ?? "music");
+      // a few make it, more scrape a living, most don't; talent and contacts tilt the odds
+      const r = c.r.next() - (s.stats.skill - 40) / 400 - (s.stats.network - 40) / 500;
+      const outcome = r < 0.06 ? "big" : r < 0.3 ? "small" : "none";
+      const body =
+        outcome === "big" ? `It's happening: ${what === "sport" ? "a professional contract" : what === "music" ? "a record deal" : "a gallery that sells everything you make"}.`
+        : outcome === "small" ? `You make a modest living from ${what}: enough to get by, not enough to get ahead.`
+        : `Three years on, ${what} still doesn't pay.`;
+      return {
+        title: "Three years on",
+        body,
+        options:
+          outcome === "big" ? [o("go", "Go for it")]
+          : [o("keep", "Keep at it", outcome === "small" ? "A small, steady income" : "Another lean year or three"), o("study", "Go back to studying"), o("work", "Get a regular job")],
+        payload: { outcome, what },
+      };
+    },
+    resolve: (s, c, p, opt) => {
+      const what = String(p.what);
+      const title = what === "sport" ? "Professional athlete" : what === "music" ? "Musician" : "Artist";
+      delete s.flags.busyUntil;
+      if (opt === "go") {
+        takeJob(s, { occ: "creator", title, mult: c.r.range(2.5, 6), employer: what === "sport" ? "a professional club" : "your own name" });
+        bump(s, "happiness", 10);
+        log(s, `You make it as a${what === "art" ? "n" : ""} ${lc(title)}.`, "milestone");
+      } else if (opt === "keep") {
+        if (p.outcome === "small") takeJob(s, { occ: "creator", title, mult: c.r.range(0.6, 1.1), employer: "gigs and commissions" });
+        else {
+          commit(s, { key: "passion", label: "Odd jobs while chasing a dream", wage: 0.35, until: s.year + 2, happiness: 1 });
+          s.flags.busyUntil = s.year + 2;
+          followUp(s, "passion_result", 3);
+        }
+        log(s, `You keep going with ${what}.`, "neutral");
+      } else if (opt === "study") {
+        delete s.flags.leftSchool;
+        backToSchool(s);
+      } else lookForWork(s);
+    },
+  },
+  {
+    id: "alumni",
+    tag: "career",
+    followUp: true,
+    build: (s, c) => {
+      if (s.age > 55 || s.retired) return null;
+      const st = makeStock(s, c.r, true);
+      return {
+        title: "An old classmate",
+        body: `A classmate from university is starting ${st.name} and asks you to come along.`,
+        options: [
+          o("join", "Join as an early employee", `Less pay now (${s.job ? "15% less" : "a modest wage"}), a stake that could be worth a lot`),
+          o("invest", "Invest instead", fmt(s, 0.5 * c.w)),
+          o("no", "Wish them luck"),
+        ],
+        payload: { st },
+      };
+    },
+    resolve: (s, c, p, opt) => {
+      if (opt === "no") return;
+      const st = { ...(p.st as Record<string, unknown>) } as unknown as Parameters<typeof buyStock>[1];
+      if (opt === "invest") {
+        if (buyStock(s, st, 0.5 * W(s))) log(s, `You invest in your classmate's ${st.name}.`, "money");
+        return;
+      }
+      const occ = OCC[s.job?.occ ?? "manager"];
+      takeJob(s, { occ: occ.id, title: s.job?.title ?? occ.title, mult: (s.job?.mult ?? payMultiple(s, occ, c.r)) * 0.85, employer: st.name });
+      s.holdings.cash += 0.5 * W(s);
+      buyStock(s, st, 0.5 * W(s)); // the stake, granted rather than bought
+      log(s, `You join ${st.name}, a classmate's startup.`, "milestone");
+    },
+  },
+  {
+    id: "switch_major",
+    tag: "life",
+    once: true,
+    core: true,
+    chance: (s) => {
+      const sc = s.school;
+      if (!sc || sc.kind !== "bachelor" || !sc.field || s.flags.abroad) return 0;
+      const done = schoolYears("bachelor", sc.field) - sc.yearsLeft;
+      if (done < 1 || done > 2) return 0;
+      return 0.14 + (s.stats.happiness < 45 ? 0.15 : 0);
+    },
+    build: (s, c) => {
+      const sc = s.school!;
+      const other = MAJORS.filter((m) => m.field !== sc.field && majorOpen(m.field, s.year, dev(s)) && m.need <= s.stats.skill);
+      const alt = other.length ? c.r.pick(other).field : null;
+      const startup = s.year >= 1995 && (sc.field === "cs" || sc.field === "stem" || sc.field === "business") && s.stats.network >= 35;
+      return {
+        title: "Second thoughts",
+        body: `A year into ${FIELD_NAMES[sc.field!]}, you're not sure it's for you.${alt ? ` A class in ${FIELD_NAMES[alt]} has caught your eye.` : ""}`,
+        options: [
+          o("stay", "Stick with it"),
+          ...(alt ? [o("switch", `Switch to ${FIELD_NAMES[alt]}`, "Start that degree over: the years you've done count for less"), o("double", `Add ${FIELD_NAMES[alt]} as a second major`, "One more year, and doors open in both")] : []),
+          o("drop", startup ? "Drop out to build a startup" : "Drop out and start working", startup ? "Most fail. A few become legends" : "Earn now, without the degree"),
+        ],
+        payload: { alt, startup },
+      };
+    },
+    resolve: (s, _c, p, opt) => {
+      const sc = s.school!;
+      const alt = p.alt as Field | null;
+      if (opt === "switch" && alt) {
+        sc.field = alt;
+        s.field = alt;
+        sc.yearsLeft = schoolYears("bachelor", alt) - 1;
+        log(s, `You switch to ${FIELD_NAMES[alt]}.`, "milestone");
+      } else if (opt === "double" && alt) {
+        sc.yearsLeft += 1;
+        s.flags.secondField = alt;
+        bump(s, "skill", 2);
+        log(s, `You add ${FIELD_NAMES[alt]} as a second major.`, "milestone");
+      } else if (opt === "drop") {
+        s.school = null;
+        s.flags.droppedOut = true;
+        delete s.field;
+        bump(s, "happiness", 2);
+        log(s, "You drop out of university.", "milestone");
+        if (p.startup) enqueue(s, "start_business", { only: "tech" });
+        else lookForWork(s);
+      } else bump(s, "skill", 1);
+    },
+  },
+  {
+    id: "law_track",
+    tag: "career",
+    once: true,
+    core: true,
+    chance: (s) => (s.job?.occ === "lawyer" && s.job.years >= 5 && s.age <= 45 ? 0.35 : 0),
+    build: () => ({
+      title: "Partner track",
+      body: "Your firm says you could make partner in a few years, if you give it everything. Others from your year are leaving.",
+      options: [
+        o("push", "Go for partner", "Long hours for years; much more pay if you make it"),
+        o("inhouse", "Move in-house at a company", "Better hours, a little more pay now, a lower ceiling"),
+        o("public", "Work for the public good", "Less money, more meaning"),
+      ],
+    }),
+    resolve: (s, c, _p, opt) => {
+      const j = s.job!;
+      if (opt === "push") {
+        commit(s, { key: "partnerTrack", label: "Partner-track hours", wage: 0, until: s.year + 3, health: -1, happiness: -2 });
+        if (s.partner?.traits) s.partner.traits.warmth = clamp(s.partner.traits.warmth - 0.1, -1, 1);
+        followUp(s, "law_partner", 4, { made: c.r.chance(0.35 + s.stats.skill / 300) });
+        log(s, "You go for partner. Nights and weekends belong to the firm now.", "neutral");
+      } else if (opt === "inhouse") {
+        j.mult *= 1.08;
+        j.title = "In-house counsel";
+        bump(s, "happiness", 3);
+        log(s, "You move in-house.", "milestone");
+      } else {
+        j.mult *= 0.7;
+        j.title = "Public interest lawyer";
+        bump(s, "happiness", 6);
+        bump(s, "network", 4);
+        log(s, "You leave the firm for public interest law.", "milestone");
+      }
+    },
+  },
+  {
+    id: "law_partner",
+    tag: "career",
+    followUp: true,
+    build: (s, _c, p) =>
+      s.job?.occ === "lawyer"
+        ? {
+            title: p.made ? "Partner" : "Passed over",
+            body: p.made ? "Your name goes on the door. Your share of the profits is several times your old salary." : "The firm makes someone else partner. You can stay on as a senior associate, or leave.",
+            options: p.made ? [o("ok", "Celebrate")] : [o("stay", "Stay on"), o("leave", "Leave for a firm that wants you", "A bit more pay, a fresh start")],
+            payload: p,
+          }
+        : null,
+    resolve: (s, _c, p, opt) => {
+      const j = s.job!;
+      if (p.made) {
+        j.mult *= 2.2;
+        j.title = "Partner";
+        j.level = Math.max(j.level, 4);
+        bump(s, "network", 8);
+        log(s, "You make partner.", "milestone");
+      } else if (opt === "leave") {
+        j.mult *= 1.1;
+        bump(s, "happiness", 2);
+        log(s, "You leave for another firm.", "neutral");
+      } else bump(s, "happiness", -4);
+    },
+  },
+  {
+    id: "med_track",
+    tag: "career",
+    once: true,
+    core: true,
+    chance: (s) => (s.job?.occ === "doctor" && s.job.years >= 1 && s.job.years <= 4 ? 0.4 : 0),
+    build: (s) => {
+      const away = destinations(s);
+      return {
+        title: "What kind of doctor?",
+        body: `Training is nearly done. Specialise and you'll earn far more later, but the next years are long and badly paid.${s.partner ? ` ${s.partner.name} would barely see you.` : ""}`,
+        options: [
+          o("special", "Specialise", "Four more lean years, then much more pay"),
+          o("gp", "Become a family doctor", "Settled hours, sooner"),
+          ...(away.length ? [o("abroad", `Practise in ${countryIn(away[0])}`, "Doctors earn far more there; re-qualifying takes a while")] : []),
+        ],
+        payload: { dest: away[0] ?? null },
+      };
+    },
+    resolve: (s, _c, p, opt) => {
+      const j = s.job!;
+      if (opt === "special") {
+        j.mult *= 0.8;
+        j.title = "Registrar";
+        commit(s, { key: "residency", label: "Specialist training", wage: 0, until: s.year + 3, health: -1, happiness: -1 });
+        if (s.partner?.traits) s.partner.traits.warmth = clamp(s.partner.traits.warmth - 0.1, -1, 1);
+        followUp(s, "specialist_done", 4);
+        log(s, "You start specialist training.", "milestone");
+      } else if (opt === "gp") {
+        j.title = "Family doctor";
+        bump(s, "happiness", 3);
+        log(s, "You become a family doctor.", "milestone");
+      } else if (p.dest) {
+        moveCountry(s, String(p.dest));
+        j.mult *= 0.85;
+        log(s, `You move to ${countryIn(String(p.dest))} to practise medicine.`, "milestone");
+      }
+    },
+  },
+  {
+    id: "specialist_done",
+    tag: "career",
+    followUp: true,
+    build: (s) =>
+      s.job?.occ === "doctor"
+        ? { title: "Consultant", body: "Your specialist training is done.", options: [o("ok", "At last")] }
+        : null,
+    resolve: (s) => {
+      const j = s.job!;
+      j.mult *= 1.9;
+      j.title = "Consultant";
+      j.level = Math.max(j.level, 3);
+      bump(s, "happiness", 4);
+      log(s, "You qualify as a consultant.", "milestone");
     },
   },
   {
@@ -685,7 +1192,7 @@ const DEFS: EventDef[] = [
       const loans = s.access.bank && dev(s) >= 0.55;
       const options = TRADES.filter((t) => tradeOpen(t.trade, s.year, dev(s))).map((t) => {
         const job = OCC[t.job];
-        const fee = tuitionPerYear(s, "vocational", false, t.trade);
+        const fee = p.apprentice ? 0 : tuitionPerYear(s, "vocational", false, t.trade);
         const hiring = recentGrowth(s.country, s.year, job.industry, s.macroSeed);
         // the trained start above the untrained in work that doesn't require the training
         const start = startingPay(s, job) * (!job.fields && !job.trades ? 1.15 : 1);
@@ -694,20 +1201,27 @@ const DEFS: EventDef[] = [
         return o(
           t.trade,
           TRADE_NAMES[t.trade],
-          `2 years${fee >= 0.05 * c.w ? ` · ${fmt(s, fee)} a year` : ""} · new ${lc(job.title)}s earn about ${fmt(s, start * c.w)} · ${INDUSTRY_NAMES[job.industry]} jobs ${signedPct(hiring)} a year lately`,
+          `${p.apprentice ? "3 years, paid" : "2 years"}${fee >= 0.05 * c.w ? ` · ${fmt(s, fee)} a year` : ""} · new ${lc(job.title)}s earn about ${fmt(s, start * c.w)} · ${INDUSTRY_NAMES[job.industry]} jobs ${signedPct(hiring)} a year lately`,
           (t.need > s.stats.skill && `Needs skill ${t.need}+`) || tooDear,
         );
       });
       return {
         title: "Pick a trade",
-        body: p.retrain ? "You're starting again. What will you train for?" : "What will you train for?",
+        body: p.retrain ? "You're starting again. What will you train for?" : p.apprentice ? "Which trade will you learn on the job?" : "What will you train for?",
         options,
         payload: p,
       };
     },
-    resolve: (s, _c, _p, opt) => {
+    resolve: (s, _c, p, opt) => {
       startSchool(s, "vocational", undefined, false, opt as Trade);
-      log(s, `You start ${TRADE_COURSE[opt as Trade]}.`, "milestone");
+      if (p.apprentice && s.school) {
+        // learn on the job: no fees, a wage, a year longer
+        s.school.cost = 0;
+        s.school.yearsLeft = 3;
+        commit(s, { key: "apprentice", label: "Apprentice's wage", wage: 0.45, until: s.year + 2 });
+        bump(s, "network", 3);
+        log(s, `You start an apprenticeship: ${TRADE_COURSE[opt as Trade]}, learnt on the job.`, "milestone");
+      } else log(s, `You start ${TRADE_COURSE[opt as Trade]}.`, "milestone");
     },
   },
   {
@@ -1766,76 +2280,288 @@ const DEFS: EventDef[] = [
     core: true,
     cooldown: 2,
     chance: (s) => (!s.partner && !s.dating && s.age >= 18 && s.age <= 55 ? (s.age < 30 ? 0.13 : s.age < 40 ? 0.07 : 0.03) : 0),
-    build: (s, c) => {
-      const name = givenName(partnerNames(s), partnerOf(s), c.r);
-      const where = c.r.pick([
-        s.school ? "at college" : "at work",
-        "through friends",
-        "at a friend's wedding",
-        s.year >= 2008 ? "on a dating app" : "at a dance",
-        "on a long train journey",
-        "at a neighbour's party",
-      ]);
+    build: (s, c, p) => {
+      // someone from before, or someone new from wherever your choices have put you
+      const su = (p.suitor as Suitor | undefined) ?? drawSuitor(s, givenName(partnerNames(s), partnerOf(s), c.r), c.r);
       const again = Boolean(s.flags.wasMarried);
+      const back = Boolean(p.back);
       return {
-        title: again ? c.r.pick(["Love, again?", "A second chance"]) : c.r.pick(["Someone new", "A spark", "A first date"]),
-        body: `You meet ${name} ${where}. There's a spark.${again ? " After last time, you're more careful." : ""}`,
+        title: back ? `${su.name} again` : again ? c.r.pick(["Love, again?", "A second chance"]) : c.r.pick(["Someone new", "A spark", "A first date"]),
+        body: back
+          ? `Years after you turned them down, you run into ${su.name}. Still single, and still glad to see you. ${describe(su)}`
+          : `You meet ${su.name} ${metText(su.met, c.r)}. There's a spark. ${describe(su)}${again ? " After last time, you're more careful." : ""}`,
         options: [
           o("yes", "See where it goes"),
-          o("slow", "Keep it slow", "No rush to settle down"),
+          o("slow", "Keep it slow", "No rush: you'll learn more about them before deciding"),
           ...(again ? [o("prenup", "See where it goes, but with a prenup if it gets serious", "Protects what you have. Not very romantic")] : []),
-          o("no", "Not now — focus on yourself"),
+          o("no", back ? "Let it be" : "Not now — focus on yourself"),
         ],
-        payload: { name },
+        payload: { name: su.name, suitor: su },
       };
     },
-    resolve: (s, _c, p, opt) => {
+    resolve: (s, c, p, opt) => {
+      const su = p.suitor as Suitor | undefined;
       if (opt === "yes" || opt === "slow" || opt === "prenup") {
         if (opt === "prenup") s.flags.prenup = true;
         else delete s.flags.prenup;
         s.dating = true;
+        s.suitor = su ?? null;
         s.flags.datingName = String(p.name);
         s.flags.datingSince = s.year;
         s.flags.datingSlow = opt === "slow";
         bump(s, "happiness", 4);
+      } else if (su && !p.back && su.traits.warmth > 0.2 && c.r.chance(0.35)) {
+        // the one that got away can come back
+        followUp(s, "romance_back", c.r.int(4, 10), { suitor: su });
       }
     },
+  },
+  {
+    id: "romance_back",
+    tag: "life",
+    followUp: true,
+    build: (s, c, p) => {
+      if (s.partner || s.dating || s.age > 60) return null;
+      const su = { ...(p.suitor as Suitor) };
+      su.mult *= Math.exp(0.02 * 6 * (1 + su.traits.ambition)); // their career went on without you
+      return EVENT_MAP.romance.build(s, c, { suitor: su, back: true });
+    },
+    resolve: (s, c, p, opt) => EVENT_MAP.romance.resolve(s, c, { ...p, back: true }, opt),
   },
   {
     id: "wedding",
     tag: "life",
     forced: true,
     chance: (s) => (s.dating && s.year - Number(s.flags.datingSince ?? s.year) >= (s.flags.datingSlow ? 3 : 1) ? 0.5 : 0),
-    build: (s, c) => ({
-      title: "Marriage?",
-      body: `${s.flags.datingName} wants to get married.${s.flags.prenup ? " You'll both sign a prenup first." : ""}`,
-      options: [o("small", "A small wedding", fmt(s, 0.25 * c.w)), o("big", "A big wedding", `${fmt(s, 1.2 * c.w)} — the whole town comes`), o("wait", "Not ready yet")],
-    }),
-    resolve: (s, c, _p, opt) => {
-      if (opt === "wait") {
-        if (c.r.chance(0.3)) {
-          s.dating = false;
-          bump(s, "happiness", -8);
-          log(s, `${s.flags.datingName} leaves.`, "bad");
+    build: (s, c) => {
+      const name = String(s.flags.datingName);
+      const su = s.suitor;
+      let learned = "";
+      if (su) {
+        const years = s.year - Number(s.flags.datingSince ?? s.year);
+        const got = learnMore(su, years, Boolean(s.flags.datingSlow), c.r);
+        if (got.length) {
+          const list = got.map((k) => traitText(su.traits, k) + (k === "debt" && su.traits.debt > 0 ? ` (about ${fmt(s, su.traits.debt * c.w)})` : ""));
+          learned = ` ${years >= 2 ? `After ${years} years together` : "Over the year"} you've learned that ${name} ${andList(list)}.`;
         }
+      }
+      return {
+        title: "Marriage?",
+        body: `${name} wants to get married.${learned}${s.flags.prenup ? " You'll both sign a prenup first." : ""}`,
+        options: [
+          o("small", "A small wedding", fmt(s, 0.25 * c.w)),
+          o("big", "A big wedding", `${fmt(s, 1.2 * c.w)} — the whole town comes`),
+          o("wait", "Not ready yet"),
+          o("end", "End it", "Better now than later"),
+        ],
+      };
+    },
+    resolve: (s, c, _p, opt) => {
+      if (opt === "end" || (opt === "wait" && c.r.chance(0.3))) {
+        s.dating = false;
+        s.suitor = null;
+        bump(s, "happiness", opt === "end" ? -4 : -8);
+        log(s, opt === "end" ? `You and ${s.flags.datingName} break up.` : `${s.flags.datingName} leaves.`, "bad");
         return;
       }
+      if (opt === "wait") return;
       pay(s, (opt === "big" ? 1.2 : 0.25) * W(s));
-      const eduOrder: Edu[] = ["none", "primary", "secondary", "vocational", "bachelor", "master", "doctorate"];
-      const i = clamp(eduOrder.indexOf(s.edu) + c.r.int(-1, 1), 0, eduOrder.length - 1);
-      const pEdu = eduOrder[i];
-      const base: Record<Edu, number> = { none: 0.4, primary: 0.6, secondary: 0.85, vocational: 1, bachelor: 1.4, master: 1.7, doctorate: 2 };
+      // lives from before the people you meet had traits: meet them now
+      const su = s.suitor ?? drawSuitor(s, String(s.flags.datingName), c.r);
       const region = country(s.country).r;
       const partnerFemale = partnerOf(s) === "F";
       const lfp = partnerFemale ? (region === "MEA" || region === "SAS" ? 0.3 : 0.7) : 0.9;
-      s.partner = { name: String(s.flags.datingName), edu: pEdu, mult: base[pEdu] * Math.exp(c.r.normal(0, 0.35)), working: c.r.chance(lfp), since: s.year };
+      s.partner = toPartner(s, su, c.r.chance(lfp + 0.15 * su.traits.ambition));
+      s.marriages = [...(s.marriages ?? []), su.name];
       s.dating = false;
+      s.suitor = null;
       delete s.flags.datingSlow;
       s.flags.wasMarried = true;
       s.livingWithParents = false;
       bump(s, "happiness", opt === "big" ? 9 : 6);
       if (opt === "big") bump(s, "network", 5);
       log(s, `You marry ${s.partner.name}.`, "milestone");
+      // what you didn't know comes out after the wedding
+      const t = su.traits;
+      if (t.debt > 0 && !su.known.includes("debt")) followUp(s, "partner_debt", c.r.int(1, 3), { debt: t.debt });
+      if (t.family === "wealthy" && c.r.chance(0.6)) followUp(s, "inlaws", c.r.int(1, 6), { kind: "gift" });
+      if (t.family === "struggling" && c.r.chance(0.7)) followUp(s, "inlaws", c.r.int(2, 12), { kind: "need" });
+      if (t.frail) followUp(s, "partner_ill", c.r.int(4, 25));
+      if (t.ambition > 0.5 && c.r.chance(0.5)) followUp(s, "partner_career", c.r.int(3, 10));
+    },
+  },
+  {
+    id: "partner_debt",
+    tag: "money",
+    followUp: true,
+    build: (s, c, p) => {
+      if (!s.partner) return null;
+      const debt = Number(p.debt) * c.w;
+      return {
+        title: "What they didn't tell you",
+        body: `A letter from a debt collector: ${s.partner.name} owes ${fmt(s, debt)} from before you met, and never said.`,
+        options: [
+          o("pay", "Pay it off together", fmt(s, debt)),
+          o("theirs", "Their debt, their problem", "They pay it from their wages for years; it'll sour things"),
+          o("leave", "This is a deal-breaker", "Divorce"),
+        ],
+        payload: { debt },
+      };
+    },
+    resolve: (s, _c, p, opt) => {
+      const debt = Number(p.debt);
+      if (opt === "pay") {
+        pay(s, debt);
+        bump(s, "happiness", -3);
+        log(s, `You clear ${s.partner!.name}'s old debts.`, "bad");
+      } else if (opt === "theirs") {
+        s.partner!.mult *= 0.85;
+        if (s.partner!.traits) s.partner!.traits.warmth = clamp(s.partner!.traits.warmth - 0.3, -1, 1);
+        bump(s, "happiness", -4);
+        log(s, `${s.partner!.name} pays off their debts on their own. Things are cooler between you.`, "neutral");
+      } else enqueue(s, "divorce", { why: "debt" });
+    },
+  },
+  {
+    id: "inlaws",
+    tag: "life",
+    followUp: true,
+    build: (s, c, p) => {
+      if (!s.partner) return null;
+      const n = s.partner.name;
+      if (p.kind === "gift") {
+        const gift = c.r.range(1, 4) * c.w;
+        return {
+          title: "Family money",
+          body: `${n}'s parents are well off, and they want to help: ${fmt(s, gift)}, for a home or whatever you need.`,
+          options: [o("take", "Take it, gratefully"), o("home", "Put it towards a home", s.properties.some((x) => x.kind === "home") ? "Pays down the mortgage" : "A deposit"), o("no", "Politely decline", "Keep your independence")],
+          payload: { gift },
+        };
+      }
+      const need = 0.12;
+      return {
+        title: "Your in-laws need help",
+        body: `${n}'s parents can't make ends meet. ${n} asks if you can send them about ${fmt(s, need * c.w)} a year.`,
+        options: [
+          o("help", "Help them every year", `${fmt(s, need * c.w)} a year for about eight years`),
+          o("once", "Send something once", fmt(s, 0.3 * c.w)),
+          o("no", "We can't", `${n} won't forget it`),
+        ],
+      };
+    },
+    resolve: (s, c, p, opt) => {
+      const n = s.partner!.name;
+      const t = s.partner!.traits;
+      if (p.kind === "gift") {
+        if (opt === "no") {
+          bump(s, "happiness", 1);
+          log(s, `You turn down ${n}'s parents' money.`, "neutral");
+          return;
+        }
+        const gift = Number(p.gift);
+        const home = s.properties.find((x) => x.kind === "home");
+        if (opt === "home" && home && home.mortgage > 0) {
+          const off = Math.min(home.mortgage, gift);
+          home.mortgage -= off;
+          s.holdings.cash += gift - off;
+        } else s.holdings.cash += gift;
+        if (opt === "home" && !home) s.flags.homeHelp = s.year;
+        bump(s, "happiness", 3);
+        log(s, `${n}'s parents give you ${fmt(s, gift)}.`, "good");
+        return;
+      }
+      if (opt === "help") {
+        commit(s, { key: "inlaws", label: "Help for your in-laws", wage: -0.12, until: s.year + 8 });
+        if (t) t.warmth = clamp(t.warmth + 0.2, -1, 1);
+        log(s, `You start sending ${n}'s parents money every year.`, "neutral");
+      } else if (opt === "once") {
+        pay(s, 0.3 * c.w);
+        log(s, `You send ${n}'s parents some money.`, "neutral");
+      } else {
+        if (t) t.warmth = clamp(t.warmth - 0.25, -1, 1);
+        bump(s, "happiness", -3);
+        log(s, `You tell ${n} you can't help their parents.`, "bad");
+      }
+    },
+  },
+  {
+    id: "partner_ill",
+    tag: "life",
+    followUp: true,
+    build: (s, c) => {
+      if (!s.partner) return null;
+      const cost = (dev(s) >= 0.75 ? 0.5 : 1.2) * c.w;
+      return {
+        title: "Bad news",
+        body: `${s.partner.name} is diagnosed with a serious illness. Treatment would cost about ${fmt(s, cost)}.`,
+        options: [
+          o("treat", "The best treatment, whatever it costs", fmt(s, cost)),
+          o("basic", "Basic care", `${fmt(s, 0.3 * cost)}; a slower recovery`),
+          o("care", "Cut back at work to look after them", "Less pay for a few years"),
+        ],
+        payload: { cost },
+      };
+    },
+    resolve: (s, c, p, opt) => {
+      const p_ = s.partner!;
+      const cost = Number(p.cost);
+      if (opt === "treat") pay(s, cost);
+      if (opt === "basic") pay(s, 0.3 * cost);
+      if (opt === "care") {
+        commit(s, { key: "caring", label: "Caring for your partner", wage: -0.25, until: s.year + 3, needsJob: true });
+        if (p_.traits) p_.traits.warmth = clamp(p_.traits.warmth + 0.3, -1, 1);
+      }
+      p_.working = opt === "treat" ? p_.working : false;
+      if (opt !== "treat") s.flags.partnerBack = s.year + 3;
+      const recovers = c.r.chance(opt === "treat" ? 0.8 : opt === "care" ? 0.65 : 0.5);
+      if (recovers && p_.traits) p_.traits.frail = false;
+      bump(s, "happiness", recovers ? -3 : -8);
+      log(s, recovers ? `${p_.name} pulls through.` : `${p_.name} is never quite well again.`, recovers ? "good" : "bad");
+    },
+  },
+  {
+    id: "partner_career",
+    tag: "career",
+    followUp: true,
+    build: (s, c) => {
+      if (!s.partner || !s.partner.working) return null;
+      const n = s.partner.name;
+      const abroad = destinations(s);
+      const elsewhere = abroad.length && c.r.chance(0.35) ? abroad[0] : null;
+      return {
+        title: `${n}'s big chance`,
+        body: `${n} is offered a much bigger job${elsewhere ? ` in ${countryIn(elsewhere)}` : " in another city"}: about 40% more pay. It means you moving too.`,
+        options: [
+          o("go", "Go with them", elsewhere ? "You'd have to find new work there" : "You'd look for a new job"),
+          o("apart", "They go; you visit at weekends", "Hard on you both"),
+          o("stay", "Ask them to turn it down", `${n} will resent it`),
+        ],
+        payload: { elsewhere },
+      };
+    },
+    resolve: (s, _c, p, opt) => {
+      const p_ = s.partner!;
+      if (opt === "go") {
+        p_.mult *= 1.4;
+        if (p.elsewhere) moveCountry(s, String(p.elsewhere));
+        else bump(s, "network", -8);
+        if (s.job) {
+          loseJob(s);
+          lookForWork(s);
+        }
+        log(s, `You move for ${p_.name}'s new job.`, "milestone");
+      } else if (opt === "apart") {
+        p_.mult *= 1.4;
+        commit(s, { key: "apart", label: "Living apart in the week", wage: -0.08, until: s.year + 3, happiness: -2 });
+        if (p_.traits) p_.traits.warmth = clamp(p_.traits.warmth - 0.15, -1, 1);
+        log(s, `${p_.name} takes the job; you see each other at weekends.`, "neutral");
+      } else {
+        if (p_.traits) {
+          p_.traits.warmth = clamp(p_.traits.warmth - 0.35, -1, 1);
+          p_.traits.ambition = clamp(p_.traits.ambition - 0.3, -1, 1);
+        }
+        log(s, `${p_.name} turns the job down for you.`, "neutral");
+      }
     },
   },
   {
@@ -1846,7 +2572,7 @@ const DEFS: EventDef[] = [
     chance: (s) => {
       if (!s.partner || s.age < 20 || s.age > 44 || s.kids.length >= 6 || s.flags.noMoreKids || Number(s.flags.babyWait ?? 0) > s.year) return 0;
       const tfr = nearest(s.country, "tfr", s.year) ?? 2.5;
-      return clamp(tfr * 0.07, 0.03, 0.4) * (s.kids.length >= 2 ? 0.5 : 1);
+      return clamp(tfr * 0.07, 0.03, 0.4) * (s.kids.length >= 2 ? 0.5 : 1) * babyFactor(s);
     },
     build: (s, c) => {
       const n = s.kids.length;
@@ -1865,6 +2591,14 @@ const DEFS: EventDef[] = [
     resolve: (s, c, _p, opt) => {
       if (opt === "later") s.flags.babyWait = s.year + 2;
       if (opt === "never") s.flags.noMoreKids = true;
+      // wanting different things about children wears a marriage down
+      const wants = s.partner?.traits?.kids;
+      const clash = (wants === "no" && (opt === "yes" || opt === "bigger") && s.kids.length === 0) || (wants === "yes" && opt === "never" && s.kids.length === 0);
+      if (clash && s.partner?.traits && !s.flags.kidsClash) {
+        s.flags.kidsClash = true;
+        s.partner.traits.warmth = clamp(s.partner.traits.warmth - 0.3, -1, 1);
+        log(s, wants === "no" ? `${s.partner.name} never wanted children. It hangs between you.` : `${s.partner.name} always wanted children. It hangs between you.`, "bad");
+      }
       if (opt !== "yes" && opt !== "bigger") return;
       if (opt === "bigger") commit(s, { key: "space", label: "A bigger place", wage: -0.1, until: s.year + 20, happiness: 1 });
       const sex = c.r.chance(0.51) ? "M" : "F";
@@ -1886,7 +2620,7 @@ const DEFS: EventDef[] = [
     chance: (s) => {
       if (!s.partner) return 0;
       const strain = (s.stats.happiness < 40 ? 0.015 : 0) + (s.consumerDebt > 2 * W(s) ? 0.01 : 0);
-      return (0.01 + strain) * (dev(s) >= 0.6 ? 1.5 : 0.6);
+      return (0.01 + strain) * (dev(s) >= 0.6 ? 1.5 : 0.6) * divorceFactor(s);
     },
     build: (s) => ({
       title: "It's over",
@@ -1911,6 +2645,7 @@ const DEFS: EventDef[] = [
       if (s.flags.prenup) share *= 0.4;
       delete s.flags.prenup;
       delete s.flags.partnerBack;
+      delete s.flags.kidsClash;
       giveAway(s, share);
       log(s, `You divorce ${s.partner!.name}. They leave with ${pct(share)} of what you had.`, "bad");
       s.partner = null;
@@ -2183,7 +2918,7 @@ const DEFS: EventDef[] = [
     build: (s, _c, p) => {
       const kid = p.name ? s.kids.find((k) => k.name === p.name) : s.kids.find((k) => s.year - k.born >= 18 && s.year - k.born <= 20 && s.flags[`college:${k.name}`] == null);
       if (!kid) return null;
-      const cost = tuitionPerYear(s, "bachelor") * 4 + 0.3 * W(s) * 4;
+      const cost = tuitionPerYear(s, "bachelor", false, undefined, 1) * 4 + 0.3 * W(s) * 4;
       // an older child's university sets what this one expects
       const first = s.kids.find((k) => k.name !== kid.name && COLLEGE_DID[String(s.flags[`college:${k.name}`])]);
       const firstOpt = first ? String(s.flags[`college:${first.name}`]) : "";

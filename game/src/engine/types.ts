@@ -112,12 +112,44 @@ export interface Business {
   bought?: number; // the year you bought it, if you didn't found it
 }
 
+/** How someone you marry handles money. */
+export type MoneyStyle = "saver" | "steady" | "spender";
+/** Where you met: earlier choices decide who you're likely to meet. */
+export type MetAt = "college" | "work" | "friends" | "home" | "abroad" | "app";
+
+/**
+ * Who someone is. Some of it you see when you meet, some only while dating, and some only
+ * after the wedding: that last part is luck.
+ */
+export interface PartnerTraits {
+  money: MoneyStyle;
+  ambition: number; // -1..1: how fast their pay grows
+  warmth: number; // -1..1: how happy you are together, and how likely it lasts
+  kids: "yes" | "open" | "no";
+  family: "wealthy" | "modest" | "struggling"; // their parents
+  debt: number; // what they owe, in typical wages; most owe nothing
+  frail: boolean; // a health problem that shows up later
+}
+
+/** Someone you've met. Becomes a Partner at the wedding. */
+export interface Suitor {
+  name: string;
+  met: MetAt;
+  edu: Edu;
+  mult: number; // income as a multiple of the typical wage
+  traits: PartnerTraits;
+  known: (keyof PartnerTraits)[]; // what you know about them so far
+}
+
 export interface Partner {
   name: string;
   edu: Edu;
   mult: number; // income as a multiple of the typical wage
   working: boolean;
   since: number;
+  met?: MetAt;
+  traits?: PartnerTraits; // lives from before November 2026 have none
+  known?: (keyof PartnerTraits)[];
 }
 
 export interface Kid {
@@ -344,6 +376,8 @@ export interface LifeState {
   pastBusinesses: { name: string; type: BizType; outcome: string; value: number; year: number }[];
   partner: Partner | null;
   dating: boolean;
+  suitor?: Suitor | null; // the person you're seeing
+  marriages?: string[]; // everyone you've married, in order
   kids: Kid[];
   lifestyle: Lifestyle;
   allocation: Allocation;

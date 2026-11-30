@@ -3,7 +3,7 @@ import {
   advance, ASSET_KEYS, ASSET_LABEL, availableAssets, bondLotValue, careerAction, careerOptions, choose,
   consumerRate, country, countryIn, countryName, creditLimit, deskAccess, deskValue, econ, ensureDesk, FIELD_NAMES, flagEmoji, fmt,
   fmtIn, hasMarkets, industryGrowth, INDUSTRY_NAMES, jobIndustry, liquid, localUnitsReadable, netWorth, payRank, pct, repayDebt,
-  retirementAge, salary, setAllocation, setLifestyle, setMarkets, signedPct, steady, stockValue, toToday,
+  partnerLine, retirementAge, salary, setAllocation, setLifestyle, setMarkets, signedPct, steady, stockValue, toToday,
   TRADE_NAMES, usd, W,
   wageYears, type AssetKey, type Companion, type Decision, type Lifestyle, type LifeState, type MarketsData, type YearRecord,
 } from "../engine";
@@ -648,6 +648,12 @@ function WorkPanel({ s, refresh }: { s: LifeState; refresh: () => void }) {
         <span>
           {s.partner ? `Married to ${s.partner.name}${s.partner.working ? "" : " (not working)"}` : s.dating ? `Dating ${s.flags.datingName}` : "Single"}
           {s.kids.length ? ` · ${s.kids.length} ${s.kids.length === 1 ? "child" : "children"}${kidsHome ? ` (${kidsHome} at home)` : ""}` : ""}
+          {partnerLine(s) && (
+            <>
+              <br />
+              <small className="note">{partnerLine(s)}</small>
+            </>
+          )}
         </span>
         {!s.retired && s.age >= 30 && (
           <>

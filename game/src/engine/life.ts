@@ -3,6 +3,7 @@
 // decisions; resolveYear() books income, spending, debt, market returns,
 // health and mortality.
 
+import { partnerGrowth, partnerMortality, spendFactor, togetherHappiness } from "./partner";
 import { BIZ, TECH_STAGES } from "./content/business";
 import { choiceLine } from "./content/choices";
 import { makeName, nameGroupFor } from "./content/names";
@@ -325,7 +326,10 @@ function transitions(s: LifeState, e: YearEcon, r: Rng): void {
       const done = graduate(s);
       if (done === "primary") {
         const sec = clamp((nearest(s.country, "sec", s.year) ?? 60) / 100, 0.03, 1);
-        if (!r.chance(clamp((1 - sec) * (1.6 - s.familyPct) + 0.01, 0.01, 0.97))) startSchool(s, "secondary");
+        if (!r.chance(clamp((1 - sec) * (1.6 - s.familyPct) + 0.01, 0.01, 0.97))) {
+          startSchool(s, "secondary");
+          enqueue(s, "secondary_choice");
+        }
         else log(s, "There's no money or place for secondary school. Your schooling ends here.", "bad");
       } else if (done === "secondary") enqueue(s, "after_school");
       else if (done === "bachelor") enqueue(s, "grad_next");
@@ -335,7 +339,9 @@ function transitions(s: LifeState, e: YearEcon, r: Rng): void {
   if (s.flags.retakeYear === s.year) enqueue(s, "after_school");
 
   // ---- work
-  const working = s.job || s.business || s.school || s.retired;
+  // a gap year, national service or three years chasing a dream: busy, not out of work
+  const busy = Number(s.flags.busyUntil ?? -1) >= s.year;
+  const working = s.job || s.business || s.school || s.retired || busy;
   const pendingJob = s.pending.some((d) => ["first_job", "job_area", "after_school", "choose_field", "choose_trade", "grad_next", "start_business"].includes(d.event));
   if (!working && !pendingJob && s.age >= 15 && s.age < retirementAge(s) && (s.age >= 18 || s.edu !== "none" || !s.flags.firstJobAsked)) {
     if (s.age < 18) s.flags.firstJobAsked = true;
@@ -451,11 +457,12 @@ function transitions(s: LifeState, e: YearEcon, r: Rng): void {
     delete s.flags.partnerBack;
   }
   if (s.partner && s.age >= 40) {
-    const q = deathProbability(s.country, s.year, s.sex === "M" ? "F" : "M", s.age, referenceHealth(s.age));
+    const q = deathProbability(s.country, s.year, s.sex === "M" ? "F" : "M", s.age, referenceHealth(s.age)) * partnerMortality(s.partner);
     if (r.chance(q)) {
       log(s, `${s.partner.name} dies.`, "bad");
       s.partner = null;
       delete s.flags.partnerBack;
+      delete s.flags.kidsClash;
       bump(s, "happiness", -18);
     }
   }
@@ -776,7 +783,8 @@ export function resolveYear(s: LifeState): void {
     // people spend part of their wealth too, retirees most of all
     const drawRate = (s.retired ? 0.045 : 0.02) * { frugal: 0.5, modest: 1, comfortable: 1.5, lavish: 2.5 }[s.lifestyle];
     const fromWealth = deprivation > 0 ? 0 : raiseCash(s, Math.max(0, liquid(s) - 0.5 * decent) * drawRate);
-    const wants = Math.max(0, net) * LIFESTYLE_WANTS[s.lifestyle] + fromWealth;
+    // a partner who saves holds you back; one who spends pushes you on
+    const wants = Math.max(0, net) * Math.min(1, LIFESTYLE_WANTS[s.lifestyle] * spendFactor(s)) + fromWealth;
     const floor = LIFESTYLE_FLOOR[s.lifestyle] * w;
     net -= wants - fromWealth;
     let extra = 0;
@@ -828,8 +836,8 @@ export function resolveYear(s: LifeState): void {
       s.flags.bestJob = s.job.title;
       s.flags.bestOcc = s.job.occ;
     }
-  } else if (adult(s) && !s.retired && !s.school && !s.business && s.age >= 18) s.unemployedYears++;
-  if (s.partner && s.age < 50) s.partner.mult *= 1.005;
+  } else if (adult(s) && !s.retired && !s.school && !s.business && s.age >= 18 && !(Number(s.flags.busyUntil ?? -1) >= s.year)) s.unemployedYears++;
+  if (s.partner && s.age < 50) s.partner.mult *= partnerGrowth(s.partner);
 
   updateStats(s, e, r, deprivation, cons, nwBefore);
 
@@ -987,7 +995,7 @@ function updateStats(s: LifeState, e: YearEcon, r: Rng, deprivation: number, con
   const nwNow = netWorth(s);
   const shock = nwBefore > 0 && nwNow < nwBefore * 0.75 ? 6 : 0;
   const target =
-    52 + 7 * Math.log(clamp(cons, 0.3, 6)) + (s.partner ? 5 : 0) + Math.min(6, 2 * kidsHome) - (idle ? 10 : 0) - debtStress + cushion + (s.retired ? 4 : 0) + (s.business ? 2 : 0) - deprivation * 20 + (s.stats.health - ref) / 5 - shock - (e.war > 200 ? 8 : 0);
+    52 + 7 * Math.log(clamp(cons, 0.3, 6)) + togetherHappiness(s) + Math.min(6, 2 * kidsHome) - (idle ? 10 : 0) - debtStress + cushion + (s.retired ? 4 : 0) + (s.business ? 2 : 0) - deprivation * 20 + (s.stats.health - ref) / 5 - shock - (e.war > 200 ? 8 : 0);
   s.stats.happiness = clamp(s.stats.happiness + 0.35 * (target - s.stats.happiness) + r.normal(0, 2), 0, 100);
 
   if (s.school) bump(s, "skill", s.age < 12 ? 3 - deprivation * 2 : 3);
