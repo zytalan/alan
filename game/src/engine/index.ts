@@ -8,6 +8,7 @@ export {
 export { becauseOf, FORKS } from "./life";
 export { echo, lifeDiffs, replayChoices, turningPoints, type TurningPoint } from "./forks";
 export { breaks, luck, oddsPhrase, rarity } from "./luck";
+export { habits, liveWith, percentile, quantile, rerolls, type RerollOutcome, type Rerolls } from "./reroll";
 export { lifeCode, newGame, parseLifeCode, steady, typical, runLife } from "./policy";
 export { partnerLine } from "./partner";
 export { buildReport, toToday, lifetimeWealth, type Report } from "./report";

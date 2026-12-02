@@ -147,14 +147,15 @@ function parentJob(s: LifeState): string {
 
 export function createLife(setup: Setup): LifeState {
   const seed = setup.seed;
-  const r = stream(seed, "birth");
+  const born = setup.birthSeed ?? seed;
+  const r = stream(born, "birth");
   let birthYear: number;
   let iso: string;
   if (setup.mode === "timetravel") {
     iso = setup.country ?? "USA";
     birthYear = (setup.year ?? 1990) - (setup.startAge ?? 18);
   } else if (setup.yearDraw === "births") {
-    birthYear = setup.birthYear ?? drawBirthYear(setup.era ?? "any", stream(seed, "birthyear"));
+    birthYear = setup.birthYear ?? drawBirthYear(setup.era ?? "any", stream(born, "birthyear"));
     iso = setup.country ?? drawCountry(birthYear, r);
   } else {
     const era = setup.era && setup.era !== "any" ? setup.era : r.pick(["past", "recent", "now"] as const);
@@ -167,7 +168,7 @@ export function createLife(setup: Setup): LifeState {
   const bgPct = { poor: 0.12, middle: 0.5, rich: 0.92 };
   const familyPct = clamp(setup.familyPct ?? (setup.background ? bgPct[setup.background] + r.range(-0.05, 0.05) : r.next()), 0.003, 0.997);
   const incomeMult = householdIncomeMult(iso, birthYear, familyPct);
-  const nameGroup = nameGroupFor(iso, c.r, seed);
+  const nameGroup = nameGroupFor(iso, c.r, born);
   const name = setup.name ?? makeName(nameGroup, sex, r).full;
   const tfr = nearest(iso, "tfr", birthYear) ?? 2.5;
   let siblings = 0;

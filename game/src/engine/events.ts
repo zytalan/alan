@@ -2655,6 +2655,7 @@ const DEFS: EventDef[] = [
       ],
     }),
     resolve: (s, c, _p, opt) => {
+      if (!s.partner) return; // the marriage already ended earlier in the year
       let share = 0.5;
       if (opt === "mediate") {
         pay(s, 0.08 * W(s));
