@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { lifetimeWealth, replayChoices, turningPoints } from "../src/engine/forks";
+import { lifeDiffs, lifetimeWealth, replayChoices, turningPoints } from "../src/engine/forks";
 import { advance, becauseOf, choose, FORKS } from "../src/engine/life";
 import { breaks } from "../src/engine/luck";
 import { newGame, runLife, typical } from "../src/engine/policy";
@@ -115,5 +115,20 @@ describe("fork replay", () => {
       expect(t.instead).not.toBe(t.chose);
       expect(t.ratio !== 1 || t.diffs.length > 0).toBe(true);
     }
+  });
+});
+
+describe("what else would have been different", () => {
+  it("names the first marriage that changed, and never a person against themselves", () => {
+    const s = lived(12);
+    const other = (m: string[]) => ({ ...s, marriages: m }) as LifeState;
+    const say = (a: string[], b: string[]) => lifeDiffs(other(a), other(b)).filter((x) => x.includes("marri"));
+    expect(say(["Sam"], [])).toEqual(["never married"]);
+    expect(say([], ["Ana"])).toEqual(["married Ana"]);
+    expect(say(["Sam"], ["Ana"])).toEqual(["married Ana, not Sam"]);
+    expect(say(["Sam", "Ana"], ["Sam", "Lee"])).toEqual(["married Lee, not Ana"]);
+    expect(say(["Sam"], ["Sam", "Lee"])).toEqual(["married again, to Lee"]);
+    expect(say(["Sam", "Ana"], ["Sam"])).toEqual(["not married again"]);
+    expect(say(["Sam"], ["Sam"])).toEqual([]);
   });
 });

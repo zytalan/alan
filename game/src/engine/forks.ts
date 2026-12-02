@@ -101,10 +101,13 @@ export function lifeDiffs(mine: LifeState, other: LifeState): string[] {
   const out: string[] = [];
   const a = mine.marriages ?? [];
   const b = other.marriages ?? [];
-  if (a.join() !== b.join()) {
-    if (!b.length) out.push("never married");
-    else if (!a.length) out.push(`married ${b[0]}`);
-    else out.push(`married ${b[0]}, not ${a[0]}`);
+  // the first marriage that would have gone differently; the same name can be someone else, so names alone don't say it
+  const i = a.findIndex((x, k) => x !== b[k]);
+  const at = i >= 0 ? i : b.length > a.length ? a.length : -1;
+  if (at >= 0) {
+    if (b[at] == null) out.push(at === 0 ? "never married" : "not married again");
+    else if (a[at] == null) out.push(at === 0 ? `married ${b[at]}` : `married again, to ${b[at]}`);
+    else out.push(`married ${b[at]}, not ${a[at]}`);
   }
   if (mine.edu !== other.edu || mine.field !== other.field) out.push(`finished with ${eduPhrase(other)}`);
   const wa = mainWork(mine);
