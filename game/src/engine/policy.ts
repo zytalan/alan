@@ -429,9 +429,10 @@ export const steady: Chooser = (s, d) => {
 };
 
 /** Answer decisions with `chooser` and advance until `stop` says so or the life ends. */
-export function runLife(s: LifeState, chooser: Chooser, stop?: (s: LifeState) => boolean, maxYears = 130): LifeState {
+export function runLife(s: LifeState, chooser: Chooser, stop?: (s: LifeState) => boolean, maxYears = 130, each?: (s: LifeState) => void): LifeState {
   for (let guard = 0; s.alive && guard < maxYears; guard++) {
     if (stop && stop(s)) break;
+    each?.(s);
     for (let g = 0; s.pending.length && g < 25; g++) {
       const d = s.pending[0];
       choose(s, d.id, chooser(s, d));
@@ -450,6 +451,10 @@ export function newGame(setup: Setup): LifeState {
     s.flags.immortalUntil = age;
     runLife(s, typical, (t) => t.age >= age);
     s.startAge = age;
+    // the fast-forwarded childhood wasn't yours to choose
+    s.choices = [];
+    s.luckLog = [];
+    s.plan = [];
     const keep = s.log.filter((l) => l.age === 0 || l.tone === "milestone");
     s.log = keep.slice(0, 2).concat(keep.slice(2).slice(-4));
     log(s, `You open your eyes. It's ${s.year}. You're ${age} again, in ${countryIn(s.country)} — and you remember everything that's coming.`, "milestone");
@@ -486,7 +491,7 @@ export function parseLifeCode(code: string): Setup | null {
 }
 
 /** Replay a life from its setup with a different chooser, to the same age (or to the end). */
-export function replay(s: LifeState, chooser: Chooser, untilAge?: number, marketVariant = 0): LifeState {
+export function replay(s: LifeState, chooser: Chooser, untilAge?: number, marketVariant = 0, each?: (s: LifeState) => void): LifeState {
   const t = createLife({ ...s.setup });
   t.flags.isTwin = true;
   t.marketVariant = marketVariant;
@@ -495,7 +500,7 @@ export function replay(s: LifeState, chooser: Chooser, untilAge?: number, market
     t.flags.immortalUntil = age;
     runLife(t, typical, (x) => x.age >= age);
   }
-  return runLife(t, chooser, untilAge != null ? (x) => x.age >= untilAge : undefined);
+  return runLife(t, chooser, untilAge != null ? (x) => x.age >= untilAge : undefined, 130, each);
 }
 
 /** Convert 2021 international dollars to local money of a given year. */

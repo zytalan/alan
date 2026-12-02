@@ -174,6 +174,7 @@ export interface FollowUp {
   event: string;
   year: number;
   payload: Record<string, unknown>;
+  cause?: number; // the choice that planted it
 }
 
 /** Money that arrives, or falls due, in a later year: a renovation sold, a savings circle's pot, a loan you co-signed. */
@@ -210,6 +211,41 @@ export interface LogEntry {
   text: string;
   tone: Tone;
   about?: string; // what the line tells of the year's money: "money" for the yearly line, a move's key ("ev:<title>") for a choice's outcome
+  cause?: number; // the earlier choice (an index into LifeState.choices) this line follows from
+}
+
+/** A decision you made, kept so the life can be replayed with it changed. */
+export interface ChoiceRecord {
+  event: string;
+  title: string;
+  year: number;
+  age: number;
+  option: string;
+  label: string;
+  alts: { id: string; label: string }[]; // the other options that were open
+  fork: boolean; // one of the big forks: school, major, partner, children, country, career
+  k: number; // how many times this event had already come up that year
+  cause?: number; // the earlier choice that brought this decision back
+}
+
+export type LuckDomain = "birth" | "health" | "career" | "people" | "money" | "school" | "world";
+
+/** A draw that went your way or didn't, with how likely it was. Recorded only: it doesn't change the odds. */
+export interface LuckRecord {
+  year: number;
+  age: number;
+  domain: LuckDomain;
+  p: number; // how likely it was to happen
+  hit: boolean; // whether it happened
+  good: boolean; // whether what happened was good for you
+  text: string;
+}
+
+/** What you set outside decisions in a year: how you live and how your savings are split. */
+export interface PlanRecord {
+  year: number;
+  lifestyle?: Lifestyle;
+  allocation?: Allocation;
 }
 
 /** How a year was spent: at school (the stage), at work (the job), running a business (its name), retired, and so on. */
@@ -258,6 +294,7 @@ export interface Decision {
   title: string;
   body: string;
   tag: "life" | "money" | "career" | "market" | "business" | "reflection" | "childhood";
+  cause?: number; // the earlier choice that brought this decision back
   options: DecisionOption[];
   payload: Record<string, unknown>;
 }
@@ -400,6 +437,9 @@ export interface LifeState {
   followUps?: FollowUp[];
   indYears?: Partial<Record<Industry, number>>; // years worked in each industry
   answers: Record<string, string>;
+  choices?: ChoiceRecord[]; // every decision you made, in order (lives from before December 2026 have none)
+  luckLog?: LuckRecord[]; // the breaks, good and bad
+  plan?: PlanRecord[]; // lifestyle and savings mix as you set them, year by year
   pending: Decision[];
   log: LogEntry[];
   history: YearRecord[];

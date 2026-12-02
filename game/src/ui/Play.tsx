@@ -3,7 +3,7 @@ import {
   advance, ASSET_KEYS, ASSET_LABEL, availableAssets, bondLotValue, careerAction, careerOptions, choose,
   consumerRate, country, countryIn, countryName, creditLimit, deskAccess, deskValue, econ, ensureDesk, FIELD_NAMES, flagEmoji, fmt,
   fmtIn, hasMarkets, industryGrowth, INDUSTRY_NAMES, jobIndustry, liquid, localUnitsReadable, netWorth, payRank, pct, repayDebt,
-  partnerLine, retirementAge, salary, setAllocation, setLifestyle, setMarkets, signedPct, steady, stockValue, toToday,
+  becauseOf, partnerLine, retirementAge, salary, setAllocation, setLifestyle, setMarkets, signedPct, steady, stockValue, toToday,
   TRADE_NAMES, usd, W,
   wageYears, type AssetKey, type Companion, type Decision, type Lifestyle, type LifeState, type MarketsData, type YearRecord,
 } from "../engine";
@@ -136,6 +136,7 @@ export function Play({ s, version, refresh, onDeath }: { s: LifeState; version: 
         d={pending}
         year={s.year}
         age={s.age}
+        because={becauseOf(s, pending.cause)}
         onChoose={(id) => {
           choose(s, pending.id, id);
           refresh();
@@ -248,7 +249,14 @@ function Ledger({ s, version, cs }: { s: LifeState; version: number; cs: Compani
           <div className="entries">
             {y.entries.map((e, i) => (
               <div key={i} className={`entry ${e.tone}`}>
-                <span>{e.text}</span>
+                <span>
+                  {e.text}
+                  {e.cause != null && s.choices?.[e.cause] && (
+                    <span className="because-tag" title={becauseOf(s, e.cause) ?? undefined}>
+                      ↳ {s.choices[e.cause].label}, {s.choices[e.cause].year}
+                    </span>
+                  )}
+                </span>
               </div>
             ))}
             {(peers.get(y.year) ?? []).map((p, i) => (

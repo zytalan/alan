@@ -20,6 +20,7 @@ import {
   fmt, homePrice, invest, liquid, log, loseJob, makeOffers, makeStock, mortgageQuote, mortgageRate, netWorth, pay, payCeiling, payMultiple, raiseCash,
   rebalance, retirementAge, salary, sellProperty, startBusiness, stockValue, takeJob, W, type Offer,
 } from "./ops";
+import { luck } from "./luck";
 import { stream, type Rng } from "./rng";
 import { admissionChance, schoolYears, startSchool, tuitionPerYear, universityClosed } from "./school";
 import {
@@ -747,7 +748,10 @@ const DEFS: EventDef[] = [
     },
     resolve: (s, c, p, opt) => {
       const u = UNI_TIERS.find((x) => x.id === opt)!;
-      if (c.r.chance(Number((p.p as Record<string, number>)[opt]))) {
+      const pIn = Number((p.p as Record<string, number>)[opt]);
+      const inOk = c.r.chance(pIn);
+      if (pIn < 0.9) luck(s, "school", pIn, inOk, inOk, inOk ? `Got into ${u.label.toLowerCase()}` : `Turned down by ${u.label.toLowerCase()}`);
+      if (inOk) {
         s.flags.uniTier = u.tier;
         delete s.flags.uniTried;
         log(s, u.tier === 2 ? "You get into a selective university!" : u.tier === 0 ? "You enrol at an open university." : "You get into university!", "good");
@@ -1242,10 +1246,13 @@ const DEFS: EventDef[] = [
       };
     },
     resolve: (s, c, p, opt) => {
-      if (opt === "master" && c.r.chance(Number(p.pMa))) {
+      const pIn = Number(opt === "master" ? p.pMa : opt === "phd" ? p.pPhd : 1);
+      const inOk = opt !== "work" && c.r.chance(pIn);
+      if (opt !== "work") luck(s, "school", pIn, inOk, inOk, inOk ? (opt === "phd" ? "Got into a doctorate" : "Got into graduate school") : "Turned down for graduate school");
+      if (opt === "master" && inOk) {
         startSchool(s, "master", s.field);
         log(s, "You start graduate school.", "neutral");
-      } else if (opt === "phd" && c.r.chance(Number(p.pPhd))) {
+      } else if (opt === "phd" && inOk) {
         startSchool(s, "doctorate", s.field);
         log(s, "You start a doctorate.", "neutral");
       } else {

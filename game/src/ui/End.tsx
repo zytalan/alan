@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   buildReport, causePhrase, country, countryIn, countryName, deskValue, farewell, flagEmoji, intlToUsd, lifeCode, localUnitsReadable, nearest, oneIn, pct,
-  toIntl2021, usd, wageYears, type Farewell as Told, type LifeState, type Report, type YearTold,
+  oddsPhrase, rarity, toIntl2021, usd, wageYears, type Farewell as Told, type LifeState, type Report, type YearTold,
 } from "../engine";
 import { formatMult, LifeChart, LuckBars } from "./charts";
 import { Coin, currencySymbol, METAL_LABEL, metalFor } from "./Coin";
@@ -46,6 +46,70 @@ function LifeTold({ f }: { f: Told }) {
         </>
       )}
     </section>
+  );
+}
+
+/** The big forks replayed the other way, with the same luck: what each would have changed. */
+function TurningPoints({ r }: { r: Report }) {
+  if (!r.turning?.length) return null;
+  return (
+    <section className="card">
+      <span className="eyebrow">Turning points</span>
+      <ol className="turning">
+        {r.turning.map((t) => {
+          const d = t.theirs - t.mine;
+          return (
+            <li key={`${t.n}-${t.instead}`}>
+              <span className="when">
+                {t.year}, at {t.age}
+              </span>
+              <span className="what">
+                <b>{t.title}</b> You chose “{t.chose}”. Had you chosen “{t.instead}”:
+              </span>
+              <span className={`v num ${d >= 0 ? "up" : "down"}`}>
+                {d >= 0 ? "+" : "−"}
+                {usd(Math.abs(d))}
+              </span>
+              {t.diffs.length > 0 && <span className="else">You'd have {t.diffs.join(", ")}.</span>}
+            </li>
+          );
+        })}
+      </ol>
+      <p className="note" style={{ margin: 0 }}>
+        Each of your big decisions, replayed the other way with the same luck: the same people to meet, the same markets, the same
+        health draws. Amounts are the change in your average adult wealth, in today's US dollars. Your other decisions stay as you made
+        them; trades and moves made outside decisions aren't replayed.
+      </p>
+    </section>
+  );
+}
+
+/** The rarest luck of the life, good and bad, with the odds. */
+function Breaks({ r }: { r: Report }) {
+  const b = r.breaks;
+  if (!b || (!b.good.length && !b.bad.length)) return null;
+  const row = (l: Report["breaks"]["good"][number], i: number) => (
+    <li key={i} className={l.good ? "good" : "bad"}>
+      <span className="when">{l.age}</span>
+      <span>{l.text}</span>
+      <span className="note num">{oddsPhrase(rarity(l))}</span>
+    </li>
+  );
+  return (
+    <div className="breaks">
+      {b.good.length > 0 && (
+        <>
+          <span className="eyebrow">Your luckiest breaks</span>
+          <ul>{b.good.map(row)}</ul>
+        </>
+      )}
+      {b.bad.length > 0 && (
+        <>
+          <span className="eyebrow">Your worst luck</span>
+          <ul>{b.bad.map(row)}</ul>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -277,6 +341,8 @@ export function End({ s, onAgain, onReplay, onReport }: { s: LifeState; onAgain:
 
       <CompanionsEnd s={s} cs={cs} />
 
+      <TurningPoints r={r} />
+
       <section className="grid2">
         <div className="card">
           <span className="eyebrow">How much was luck</span>
@@ -286,6 +352,7 @@ export function End({ s, onAgain, onReplay, onReport }: { s: LifeState; onAgain:
             were dealt. Market timing: the real markets of your lifetime left default-you with {formatMult(r.luck.market)} what an
             average re-roll of history would have.
           </p>
+          <Breaks r={r} />
         </div>
         <div className="card">
           <span className="eyebrow">Your life, in numbers</span>
