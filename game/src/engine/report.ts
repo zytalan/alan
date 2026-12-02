@@ -3,11 +3,13 @@
 
 import { createLife } from "./life";
 import { econ, intlToUsd, toIntl2021 } from "./macro";
+import { lifetimeWealth, turningPointRuns, turningPoints, type TurningPoint } from "./forks";
+import { breaks } from "./luck";
 import { liquid } from "./ops";
 import { replay, runLife, steady, typical } from "./policy";
 import { hashString, stream } from "./rng";
 import { collect, standingOf, type ByAge, type Standing } from "./standing";
-import type { LifeState } from "./types";
+import type { LifeState, LuckRecord } from "./types";
 import { country, countryName, devLevel, world } from "./world";
 
 export interface LuckBreakdown {
@@ -45,15 +47,13 @@ export interface Report {
   steady: { age: number; real: number }[];
   facts: string[];
   standing: Standing; // where you stood among people your age, year by year
+  turning: TurningPoint[]; // the forks that mattered most, replayed the other way
+  breaks: { good: LuckRecord[]; bad: LuckRecord[] }; // the rarest luck, good and bad
 }
 
 const FLOOR = 1500; // intl $ added before taking ratios so near-zero outcomes don't explode
 
-/** Average real net worth from 25 on — robust to a one-year spike, rewards wealth you kept. */
-export function lifetimeWealth(s: LifeState): number {
-  const adult = s.history.filter((h) => h.age >= 25);
-  return adult.length ? adult.reduce((a, h) => a + h.realNW, 0) / adult.length : 0;
-}
+export { lifetimeWealth };
 
 function median(xs: number[]): number {
   if (!xs.length) return 0;
@@ -94,7 +94,8 @@ export async function buildReport(s: LifeState, opts: ReportOptions = {}): Promi
   const marketN = opts.marketN ?? 12;
   const abroadIso = s.country !== s.birthCountry ? s.country : null;
   const abroadN = abroadIso ? (opts.abroadN ?? 60) : 0;
-  const total = worldN + countryN + abroadN + marketN + 2;
+  const forkRuns = turningPointRuns(s);
+  const total = worldN + countryN + abroadN + marketN + forkRuns + 2;
   let done = 0;
   const progress = () => opts.onProgress?.(++done, total);
 
@@ -145,6 +146,8 @@ export async function buildReport(s: LifeState, opts: ReportOptions = {}): Promi
     if (k % 4 === 0) await tick();
   }
 
+  const turning = await turningPoints(s, progress);
+
   const worldMedian = median(peaksWorld);
   const countryMedian = median(peaksCountry);
   const mine = lifetimeWealth(s);
@@ -192,6 +195,8 @@ export async function buildReport(s: LifeState, opts: ReportOptions = {}): Promi
       home: { by: byCountry, n: countryN },
       abroad: abroadIso ? { by: byAbroad, n: abroadN, iso: abroadIso } : undefined,
     }),
+    turning,
+    breaks: breaks(s),
   };
   if (s.mode === "timetravel") report.hindsight = hindsight(s);
   return report;

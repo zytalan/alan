@@ -836,3 +836,27 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* turning points: each big fork replayed the other way */
+.turning { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.turning li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--rule); }
+.turning li:first-child { border-top: 0; }
+.turning .when { color: var(--muted); font-size: 13px; }
+.turning .what b { margin-right: 6px; }
+.turning .v { font-size: 18px; }
+.turning .v.up { color: var(--gain); }
+.turning .v.down { color: var(--stamp); }
+.turning .else { grid-column: 2 / -1; color: var(--ink-2); font-size: 14px; }
+@media (max-width: 560px) {
+  .turning li { grid-template-columns: minmax(0, 1fr) auto; }
+  .turning .when { grid-column: 1 / -1; }
+  .turning .else { grid-column: 1 / -1; }
+}
+.breaks { display: grid; gap: 6px; }
+.breaks ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.breaks li { display: grid; grid-template-columns: 2.5em minmax(0, 1fr) auto; gap: 8px; align-items: baseline; }
+.breaks .when { color: var(--muted); }
+.breaks li.good span:nth-child(2)::before { content: "▲ "; color: var(--gain); font-size: 10px; }
+.breaks li.bad span:nth-child(2)::before { content: "▼ "; color: var(--stamp); font-size: 10px; }
+.because { margin: -4px 0 12px; font-size: 13px; color: var(--muted); font-style: italic; }
+.entry .because-tag { color: var(--muted); font-size: 12px; font-style: italic; margin-left: 6px; }

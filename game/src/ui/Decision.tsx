@@ -12,7 +12,7 @@ const TAG_LABEL: Record<Decision["tag"], string> = {
 };
 
 /** A decision. With `onClose` it can be put aside: Esc, the close button or a click outside. */
-export function DecisionCard({ d, year, age, onChoose, onClose }: { d: Decision; year: number; age: number; onChoose: (id: string) => void; onClose?: () => void }) {
+export function DecisionCard({ d, year, age, because, onChoose, onClose }: { d: Decision; year: number; age: number; because?: string | null; onChoose: (id: string) => void; onClose?: () => void }) {
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     first.current?.focus();
@@ -49,6 +49,7 @@ export function DecisionCard({ d, year, age, onChoose, onClose }: { d: Decision;
         </div>
         <h2 id={`t-${d.id}`}>{d.title}</h2>
         <p className="body">{d.body}</p>
+        {because && <p className="because">{because}</p>}
         <div className="choices">
           {d.options.map((o, i) => (
             <button key={o.id} ref={i === 0 ? first : undefined} className="choice" disabled={!!o.disabled} onClick={() => onChoose(o.id)}>

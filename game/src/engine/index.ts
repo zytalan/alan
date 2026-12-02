@@ -5,6 +5,9 @@ export {
   advance, birthShare, birthShares, payRank, buyHome, buyListedStock, buyWithSavings, careerAction, careerOptions, choose, closeBusiness, listBusiness,
   repayDebt, sellHolding, sellHome, setAllocation, setLifestyle, stockMarket, tradeAsset, ASSET_LABEL, type CareerAction,
 } from "./life";
+export { becauseOf, FORKS } from "./life";
+export { echo, lifeDiffs, replayChoices, turningPoints, type TurningPoint } from "./forks";
+export { breaks, luck, oddsPhrase, rarity } from "./luck";
 export { lifeCode, newGame, parseLifeCode, steady, typical, runLife } from "./policy";
 export { partnerLine } from "./partner";
 export { buildReport, toToday, lifetimeWealth, type Report } from "./report";

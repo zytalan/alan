@@ -22,11 +22,12 @@ import {
   stockValue, totalDebt, usdPremium,
 } from "./ops";
 import { bondYear, fundGrowth, managedProfit, noteEmptyShops, payouts, propertyGrowth } from "./invest";
+import { luck, LUCKY_EVENTS } from "./luck";
 import { stream, type Rng } from "./rng";
 import { yearLine } from "./story";
 import { graduate, startSchool, tuitionPerYear } from "./school";
 import {
-  ASSET_KEYS, type Allocation, type AssetKey, type Era, type Lifestyle, type LifeState, type Setup, type Stock,
+  ASSET_KEYS, type Allocation, type AssetKey, type Decision, type Era, type Lifestyle, type LifeState, type Setup, type Stock,
 } from "./types";
 import { country, countryIn, countryIsos, nearest, onWorldChange, world } from "./world";
 
@@ -228,6 +229,9 @@ export function createLife(setup: Setup): LifeState {
     livingWithParents: true,
     flags: { nameGroup },
     answers: {},
+    choices: [],
+    luckLog: [],
+    plan: [],
     pending: [],
     log: [],
     history: [],
@@ -587,7 +591,11 @@ function rollEvents(s: LifeState, e: YearEcon): void {
   const due = (s.followUps ?? []).filter((f) => f.year <= s.year);
   if (due.length) {
     s.followUps = s.followUps!.filter((f) => f.year > s.year);
-    for (const f of due) enqueue(s, f.event, f.payload);
+    for (const f of due) {
+      const before = s.pending.length;
+      enqueue(s, f.event, f.payload);
+      if (f.cause != null && s.pending.length > before) s.pending[s.pending.length - 1].cause = f.cause;
+    }
   }
   // ...take the place of this year's chance events
   let random = s.pending.filter((d) => EVENT_MAP[d.event].followUp).length;
@@ -613,6 +621,8 @@ function rollEvents(s: LifeState, e: YearEcon): void {
       s.flags[k.n] = seen + 1;
       if (def.once) s.flags[k.done] = true;
       if (!def.forced && !def.core) random++;
+      const lk = LUCKY_EVENTS[def.id];
+      if (lk) luck(s, lk.domain, p, true, lk.good, s.pending[s.pending.length - 1].title);
     }
   }
 }
@@ -627,6 +637,8 @@ export function choose(s: LifeState, decisionId: string, optionId: string): void
   if (!opt) throw new Error(`Unknown option ${optionId}`);
   if (opt.disabled) throw new Error(`Option ${optionId} is unavailable: ${opt.disabled}`);
   s.pending.splice(i, 1);
+  const n = recordChoice(s, d, optionId);
+  const planted = s.followUps?.length ?? 0;
   const e = ec(s);
   const c: EventCtx = { e, prev: ec(s, s.year - 1), w: e.wage, r: stream(s.seed, "res", d.event, s.year, optionId) };
   const before = netWorth(s);
@@ -636,7 +648,37 @@ export function choose(s: LifeState, decisionId: string, optionId: string): void
   // a choice its event doesn't write up still goes in the year's entry
   const line = s.log.length === lines ? choiceLine(s, d, optionId) : null;
   if (line) log(s, ...line);
-  for (let k = lines; k < s.log.length; k++) s.log[k].about ??= `ev:${d.title}`;
+  for (let k = lines; k < s.log.length; k++) {
+    s.log[k].about ??= `ev:${d.title}`;
+    if (d.cause != null) s.log[k].cause ??= d.cause;
+  }
+  // what this choice planted comes back tagged with it
+  if (n != null) for (const f of (s.followUps ?? []).slice(planted)) f.cause ??= n;
+}
+
+/** The big forks: the decisions a life turns on, which the statement replays the other way. */
+export const FORKS = new Set([
+  "secondary_choice", "after_school", "choose_uni", "choose_field", "choose_trade", "switch_major", "law_track", "med_track", "grad_next",
+  "first_job", "job_offer", "startup_offer", "romance", "romance_back", "wedding", "baby", "divorce", "migration", "home_buy",
+  "start_business", "retrain", "new_field", "crypto_discovery", "parent_care", "accident", "accident_case",
+]);
+
+/** Keep a decision you made, so the life can be replayed with it changed. Twins and replays keep none. */
+function recordChoice(s: LifeState, d: Decision, optionId: string): number | undefined {
+  if (s.flags.isTwin) return undefined;
+  const list = (s.choices ??= []);
+  const k = list.filter((c) => c.event === d.event && c.year === d.year).length;
+  const label = d.options.find((o) => o.id === optionId)?.label ?? optionId;
+  const alts = d.options.filter((o) => o.id !== optionId && !o.disabled).map((o) => ({ id: o.id, label: o.label }));
+  list.push({ event: d.event, title: d.title, year: d.year, age: s.age, option: optionId, label, alts, fork: FORKS.has(d.event), k, cause: d.cause });
+  return list.length - 1;
+}
+
+/** The choice a decision or a ledger line follows from, as a sentence: "Because you chose “Lend it” at 27, in 2004." */
+export function becauseOf(s: LifeState, cause: number | undefined): string | null {
+  const c = cause != null ? s.choices?.[cause] : undefined;
+  if (!c) return null;
+  return `Because you chose “${c.label}” at ${c.age}, in ${c.year}.`;
 }
 
 // ------------------------------------------------------------------ resolve year
@@ -849,7 +891,9 @@ export function resolveYear(s: LifeState): void {
       q += 0.1 * Math.min(1, Number(s.flags.warRisk) / 1000);
       delete s.flags.warRisk;
     }
-    if (stream(s.seed, "death", s.year).next() < q) {
+    const dies = stream(s.seed, "death", s.year).next() < q;
+    if (dies && s.age < 70) luck(s, "health", q, true, false, `Died at ${s.age}`);
+    if (dies) {
       const dr = stream(s.seed, "cause", s.year);
       die(s, causeOfDeath(s.age, dev(s), dr, e.war > 50));
     }
@@ -1156,6 +1200,17 @@ export function careerAction(s: LifeState, action: CareerAction): void {
 
 export function setLifestyle(s: LifeState, l: Lifestyle): void {
   s.lifestyle = l;
+  notePlan(s);
+}
+
+/** Keep what you set this year, so a replay of your life lives it the same way. */
+function notePlan(s: LifeState): void {
+  if (s.flags.isTwin) return;
+  const plan = (s.plan ??= []);
+  const last = plan[plan.length - 1];
+  const now = { year: s.year, lifestyle: s.lifestyle, allocation: { ...s.allocation } };
+  if (last && last.year === s.year) plan[plan.length - 1] = now;
+  else plan.push(now);
 }
 
 export function setAllocation(s: LifeState, a: Allocation, rebalanceNow = true): void {
@@ -1163,6 +1218,7 @@ export function setAllocation(s: LifeState, a: Allocation, rebalanceNow = true):
   if (total <= 0) return;
   for (const k of ASSET_KEYS) s.allocation[k] = Math.max(0, a[k]) / total;
   if (rebalanceNow) rebalance(s);
+  notePlan(s);
 }
 
 /** Three listed companies you could buy this year (fictional, drawn from real return patterns). */
