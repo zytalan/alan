@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   buildReport, causePhrase, country, countryIn, countryName, deskValue, farewell, flagEmoji, intlToUsd, lifeCode, localUnitsReadable, nearest, oneIn, pct,
-  oddsPhrase, rarity, toIntl2021, usd, wageYears, type Farewell as Told, type LifeState, type Report, type YearTold,
+  oddsPhrase, percentile, rarity, toIntl2021, usd, wageYears, type Farewell as Told, type LifeState, type Report, type YearTold,
 } from "../engine";
 import { formatMult, LifeChart, LuckBars } from "./charts";
 import { Coin, currencySymbol, METAL_LABEL, metalFor } from "./Coin";
+import { placeText, REROLLS, SameChoices, useRerolls } from "./SameChoices";
 import { CompanionsEnd, useCompanions } from "./Companions";
 import { Farewell } from "./Farewell";
 import { LifeStrip } from "./LifeStrip";
@@ -198,6 +199,9 @@ export function End({ s, onAgain, onReplay, onReport }: { s: LifeState; onAgain:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s]);
 
+  // once the statement is ready, the life is lived again with the same choices and new luck
+  const rr = useRerolls(s, report != null && report.age >= 18);
+
   if (phase === "farewell" && told) return <Farewell s={s} f={told} cs={cs} onDone={() => (setPhase("statement"), window.scrollTo(0, 0))} />;
 
   if (!report) {
@@ -265,6 +269,9 @@ export function End({ s, onAgain, onReplay, onReport }: { s: LifeState; onAgain:
     `Peak wealth ≈ ${usd(r.peakUsd)} in today's money; richer over a lifetime than ${beat(r.worldPct)} of people born that year`,
     `Birth ${formatMult(r.luck.country)} · Fortune ${formatMult(r.luck.family)} · Choices ${formatMult(r.luck.choices)} (grade ${r.grade})`,
     ...r.standing.stats.filter((x) => x.key === "world").map((x) => `Best world rank for my age: ${x.value.toLowerCase()}`),
+    rr.r && rr.done >= REROLLS
+      ? `Same choices, rerolled luck: ${placeText(percentile(rr.r.lives.map((l) => l.wealth), rr.r.mine.wealth))} of ${REROLLS.toLocaleString("en-US")} lives`
+      : "",
     r.hindsight ? `Time travel: captured ${captured(r.hindsight.captured)} of perfect hindsight` : "",
     told ? `“${told.epitaph}”` : "",
     `Life code ${lifeCode(s)}`,
@@ -340,6 +347,8 @@ export function End({ s, onAgain, onReplay, onReport }: { s: LifeState; onAgain:
       <Peers s={s} r={r} />
 
       <CompanionsEnd s={s} cs={cs} />
+
+      <SameChoices st={rr} />
 
       <TurningPoints r={r} />
 

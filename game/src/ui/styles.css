@@ -860,3 +860,12 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
 .breaks li.bad span:nth-child(2)::before { content: "▼ "; color: var(--stamp); font-size: 10px; }
 .because { margin: -4px 0 12px; font-size: 13px; color: var(--muted); font-style: italic; }
 .entry .because-tag { color: var(--muted); font-size: 12px; font-style: italic; margin-left: 6px; }
+
+/* same choices, different luck: the life lived again with new luck */
+.same-choices { display: grid; gap: 12px; }
+.same-choices .same-head { margin: 0; font-size: 20px; line-height: 1.35; }
+.same-choices .same-head b { color: var(--series-1); }
+.spread { width: 100%; }
+.spread svg { display: block; }
+.spread .tick { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.spread .you { font-size: 12px; font-weight: 600; fill: var(--ink); }

@@ -41,7 +41,7 @@ export function echo(s: LifeState, flip?: number, instead?: string): { chooser: 
 }
 
 /** Each year, live the way `s` set it: the same lifestyle and savings mix. */
-function planOf(s: LifeState): (t: LifeState) => void {
+export function planOf(s: LifeState): (t: LifeState) => void {
   const byYear = new Map((s.plan ?? []).map((p) => [p.year, p]));
   return (t) => {
     const p = byYear.get(t.year);

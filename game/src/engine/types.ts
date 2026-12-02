@@ -19,6 +19,9 @@ export interface Setup {
   mode: Mode;
   seed: number;
   macroSeed?: number;
+  // the birth (year, country, family, siblings, health at birth) comes from this seed when set, so
+  // the same birth can be lived again with other luck
+  birthSeed?: number;
   era?: Era;
   // "births": the year is drawn by how many babies each year had, from its own stream. Lives from
   // before October 2026 drew an era, then a year in it; their codes are bare seeds.
