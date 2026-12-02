@@ -17,6 +17,7 @@ import { FrontPage } from "./FrontPage";
 import { BusinessPanel, InvestPanel, PropertyPanel } from "./Invest";
 import { LifeScene } from "./LifeScene";
 import { LifeStrip } from "./LifeStrip";
+import { breaksIn, Die, LuckPulse, luckOf, oddsOf, useLifeStage } from "./Luck";
 
 /** Scroll the ledger to a year (or the nearest year it has a line for) and flash it. */
 function jumpToYear(year: number): void {
@@ -62,6 +63,7 @@ export function Play({ s, version, refresh, onDeath }: { s: LifeState; version: 
   const asking = !!pending && s.alive && !auto;
   const waiting = asking && pending === aside;
   const access = deskAccess(s);
+  useLifeStage(s.age);
 
   const openDesk = useCallback(async () => {
     setSpeed(0);
@@ -137,6 +139,7 @@ export function Play({ s, version, refresh, onDeath }: { s: LifeState; version: 
         year={s.year}
         age={s.age}
         because={becauseOf(s, pending.cause)}
+        luck={luckOf(s, pending)}
         onChoose={(id) => {
           choose(s, pending.id, id);
           refresh();
@@ -210,6 +213,7 @@ export function Play({ s, version, refresh, onDeath }: { s: LifeState; version: 
           <Panels s={s} refresh={refresh} onDesk={openDesk} />
         </aside>
       </main>
+      <LuckPulse s={s} version={version} quiet={speed === 10} />
       {decision}
     </>
   );
@@ -240,8 +244,11 @@ function Ledger({ s, version, cs }: { s: LifeState; version: number; cs: Compani
         <span>Net worth</span>
       </div>
       {years.length === 0 && <div className="ledger-empty">Your life will be written here.</div>}
-      {years.map((y) => (
-        <div key={y.year} id={`y-${y.year}`} className="year">
+      {years.map((y) => {
+        const lucky = breaksIn(s, y.year);
+        const tone = lucky.length ? (lucky[0].good ? "lucky" : "unlucky") : "";
+        return (
+        <div key={y.year} id={`y-${y.year}`} className={`year ${tone}`}>
           <div>
             <div className="y">{y.year}</div>
             <div className="a">age {y.age}</div>
@@ -249,6 +256,7 @@ function Ledger({ s, version, cs }: { s: LifeState; version: number; cs: Compani
           <div className="entries">
             {y.entries.map((e, i) => (
               <div key={i} className={`entry ${e.tone}`}>
+                <EntryIcon text={e.text} />
                 <span>
                   {e.text}
                   {e.cause != null && s.choices?.[e.cause] && (
@@ -256,6 +264,14 @@ function Ledger({ s, version, cs }: { s: LifeState; version: number; cs: Compani
                       ↳ {s.choices[e.cause].label}, {s.choices[e.cause].year}
                     </span>
                   )}
+                </span>
+              </div>
+            ))}
+            {lucky.map((l, i) => (
+              <div key={`l${i}`} className={`entry chance-line ${l.good ? "good" : "bad"}`}>
+                <Die good={l.good} face={l.good ? 6 : 1} size={14} />
+                <span>
+                  <b>{l.good ? "Lucky break" : "Bad luck"}</b> <span className="num">({oddsOf(l)})</span>: {l.text}
                 </span>
               </div>
             ))}
@@ -268,8 +284,31 @@ function Ledger({ s, version, cs }: { s: LifeState; version: number; cs: Compani
           </div>
           <div className={`bal ${y.bal != null && y.bal < 0 ? "neg" : ""}`}>{y.bal != null ? fmt(s, y.bal) : ""}</div>
         </div>
-      ))}
+        );
+      })}
     </section>
+  );
+}
+
+// ------------------------------------------------------------------ entry icons
+
+/** Small hand-drawn marks for the big moments of a life, picked from what the entry says. */
+const ICONS: { re: RegExp; d: string }[] = [
+  { re: /\b(marr|wedding|engaged)/i, d: "M12 9.5a5 5 0 1 0 0.01 0M9.5 5.5 12 3l2.5 2.5L12 8z" }, // ring
+  { re: /\b(graduat|degree|diploma|universit|college|start school|finish school)/i, d: "M4 7h16v10H4zM8 11h8M8 14h5M17 17l1 3 1-3" }, // diploma
+  { re: /\b(baby|first child|second child|third child|a son|a daughter|born to you)/i, d: "M12 5.5a2.5 2.5 0 1 0 .01 0M8 20c0-5 1.5-8 4-8s4 3 4 8M8 14h8" }, // child
+  { re: /\b(buy|bought|rent|move into)\b.*\b(house|home|flat|apartment)\b|\bmortgage\b/i, d: "M4 11l8-6.5 8 6.5M6 10v9h12v-9M10 19v-5h4v5" }, // house
+  { re: /\b(promot|hired|you switch jobs|you start work|new job|you get a job|start a business)/i, d: "M4 8h16v11H4zM9 8V5.5h6V8M4 12.5h16" }, // briefcase
+  { re: /\b(illness|hospital|injur|accident|cancer|heart attack|sick)/i, d: "M12 19s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 1.8C19 14.6 12 19 12 19z" }, // heart
+];
+
+function EntryIcon({ text }: { text: string }) {
+  const icon = ICONS.find((i) => i.re.test(text));
+  if (!icon) return null;
+  return (
+    <svg className="entry-icon" width={16} height={16} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={icon.d} />
+    </svg>
   );
 }
 

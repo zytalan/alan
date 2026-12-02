@@ -8,25 +8,25 @@ import { binOf } from "./LifeStrip";
 // so it keeps the light colours in both themes.
 const W = 1200;
 const H = 630;
-const INK = "#13241d";
-const INK_2 = "#3f5249";
-const MUTED = "#5b6d64";
-const RULE = "#d2ddd6";
-const SHEET = "#f7faf8";
-const PAPER = "#edf2ee";
-const STAMP = "#a8241c";
+const INK = "#3a291d";
+const INK_2 = "#5a4536";
+const MUTED = "#735a49";
+const RULE = "#e8dcc7";
+const SHEET = "#fffaf1";
+const PAPER = "#f6efe2";
+const STAMP = "#a3392b";
 const WEALTH: Record<string, string> = {
-  "--w-neg2": "#b3302f",
-  "--w-neg1": "#eda7a5",
-  "--w-mid": "#dfe6e1",
-  "--w-pos1": "#b7d3f6",
-  "--w-pos2": "#6da7ec",
-  "--w-pos3": "#2a78d6",
-  "--w-pos4": "#104281",
+  "--w-neg2": "#9f3a2b",
+  "--w-neg1": "#e8b4a0",
+  "--w-mid": "#ebe1cf",
+  "--w-pos1": "#d9e4c2",
+  "--w-pos2": "#a9c48e",
+  "--w-pos3": "#6c9a58",
+  "--w-pos4": "#3c6535",
 };
-const DISPLAY = '"Gloock", Georgia, serif';
-const BODY = '"Public Sans", "Segoe UI", system-ui, sans-serif';
-const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+const DISPLAY = '"Fraunces", Georgia, serif';
+const BODY = '"Nunito Sans", "Segoe UI", system-ui, sans-serif';
+const MONO = '"Nunito Sans", "Segoe UI", system-ui, sans-serif';
 
 /** The text that fits `width`, shrinking the font from `size` down to `min`. */
 function fit(ctx: CanvasRenderingContext2D, text: string, font: (px: number) => string, size: number, min: number, width: number): number {
@@ -242,12 +242,12 @@ export async function drawCard(s: LifeState, r: Report): Promise<HTMLCanvasEleme
   return canvas;
 }
 
-const STONE_HI = "#e3e8e5";
-const STONE_LO = "#b4beb8";
-const STONE_EDGE = "#97a39c";
-const CARVED = "#3b4842";
+const STONE_HI = "#ebe6de";
+const STONE_LO = "#bfb5a8";
+const STONE_EDGE = "#a3978a";
+const CARVED = "#473c33";
 const CARVED_LIGHT = "rgba(255, 255, 255, 0.55)";
-const GRASS = "#cddccc";
+const GRASS = "#d6dcbf";
 
 /** Lettering cut into stone: a dark stroke with a light edge below it. */
 function carve(ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {

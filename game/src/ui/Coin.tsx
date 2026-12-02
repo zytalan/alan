@@ -43,15 +43,15 @@ export function Coin({ metal, legend, symbol, age, size = 88 }: { metal: Metal; 
       {ticks}
       <circle cx={60} cy={60} r={54.5} fill={`url(#g${id})`} />
       <circle cx={60} cy={60} r={40} fill="none" stroke={m.ink} strokeOpacity={0.35} strokeWidth={0.8} />
-      <text fontSize={7} letterSpacing={1.4} fill={m.ink} fontFamily="IBM Plex Mono, monospace" fontWeight={600}>
+      <text fontSize={7} letterSpacing={1.4} fill={m.ink} fontFamily="Nunito Sans, sans-serif" fontWeight={600}>
         <textPath href={`#a${id}`} startOffset="2%">
           {legend.toUpperCase()}
         </textPath>
       </text>
-      <text x={60} y={60 + symSize * 0.25} textAnchor="middle" fontSize={symSize} fill={m.ink} fontFamily="Gloock, Georgia, serif">
+      <text x={60} y={60 + symSize * 0.25} textAnchor="middle" fontSize={symSize} fill={m.ink} fontFamily="Fraunces, Georgia, serif">
         {symbol}
       </text>
-      <text x={60} y={86} textAnchor="middle" fontSize={7.5} letterSpacing={1.5} fill={m.ink} fontFamily="IBM Plex Mono, monospace" fontWeight={600}>
+      <text x={60} y={86} textAnchor="middle" fontSize={7.5} letterSpacing={1.5} fill={m.ink} fontFamily="Nunito Sans, sans-serif" fontWeight={600}>
         AGE {age}
       </text>
     </svg>
