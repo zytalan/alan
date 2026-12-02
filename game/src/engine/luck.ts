@@ -17,6 +17,7 @@ export const LUCKY_EVENTS: Record<string, { domain: LuckDomain; good: boolean }>
   startup_offer: { domain: "career", good: true },
   illness: { domain: "health", good: false },
   burnout: { domain: "health", good: false },
+  accident: { domain: "health", good: false },
   romance: { domain: "people", good: true },
   disaster: { domain: "world", good: false },
   war: { domain: "world", good: false },

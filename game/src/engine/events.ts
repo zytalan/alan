@@ -266,6 +266,22 @@ export function moveCountry(s: LifeState, dest: string, lossShare = 0): void {
   syncAllocation(s);
 }
 
+// work where people get hurt more often
+const RISKY_WORK = new Set(["construction", "agriculture", "energy", "manufacturing", "transport"]);
+
+/** Each year's chance of an accident, by kind: the road (more on a motorbike, less on the bus, more where roads are worse), work and falls. */
+export function accidentWeights(s: LifeState): { road: number; work: number; fall: number } {
+  if (s.age < 16) return { road: 0, work: 0, fall: 0 };
+  const v = String(s.flags.vehicle ?? "");
+  const ride = v === "bike" ? 3 : v === "new" || v === "used" ? 1.4 : v === "transit" ? 0.6 : 1;
+  const young = s.age <= 25 ? 1.5 : 1;
+  const road = 0.004 * ride * young * (1 + (1 - Math.min(1, dev(s))));
+  const ind = s.job ? OCC[s.job.occ]?.industry : undefined;
+  const work = s.job && ind && RISKY_WORK.has(ind) ? 0.005 : 0;
+  const fall = s.age >= 65 ? 0.002 + (s.age - 65) * 0.0006 : 0.001;
+  return { road, work, fall };
+}
+
 // what you might be diagnosed with: name, how serious, the age it starts to show up, and what kind of illness it is
 type IllKind = "injury" | "acute" | "chronic" | "grave";
 const CONDITIONS: [string, number, number, IllKind][] = [
@@ -2751,6 +2767,170 @@ const DEFS: EventDef[] = [
       log(s, said[opt] ?? `You're treated for ${p.name}.`, opt === "skip" ? "bad" : "neutral");
     },
   },
+  // ------------------------------------------------------------- accidents
+  {
+    id: "accident",
+    tag: "life",
+    core: true,
+    cooldown: 5,
+    repeats: 0.6,
+    chance: (s) => {
+      const w = accidentWeights(s);
+      return w.road + w.work + w.fall;
+    },
+    build: (s, c) => {
+      const w = accidentWeights(s);
+      const kind = c.r.weighted(["road", "work", "fall"] as const, (k) => w[k]);
+      // how bad: most are a few weeks; some stay with you for good. The older you are, the worse.
+      const lasting = 0.08 + Math.max(0, s.age - 50) * 0.003;
+      const roll = c.r.next();
+      const sev = roll < lasting ? 2 : roll < lasting + 0.3 ? 1 : 0;
+      luck(s, "health", sev === 2 ? lasting : sev === 1 ? 0.3 : 1 - lasting - 0.3, true, sev === 0, sev === 2 ? "An injury that stays with you" : sev === 1 ? "A serious injury" : "Walked away with bruises");
+      const oop = (country(s.country).oop ?? 40) / 100;
+      const care = c.w * [0.05, 0.35, 0.9][sev] * oop * (s.flags.insured ? 0.25 : s.flags.insuredBasic ? 0.6 : 1);
+      const hurt = ["bruised and shaken", "badly hurt", "hurt in a way that won't fully heal"][sev];
+      const claim = c.w * [0.1, 0.6, 2.2][sev] * (dev(s) >= 0.6 ? 1 : dev(s) >= 0.35 ? 0.5 : 0.2); // what a claim is worth here
+      const insuredRoad = dev(s) >= 0.6;
+      const base = { kind, sev, care, claim };
+      if (kind === "road") {
+        const vehicle = String(s.flags.vehicle ?? "");
+        const mine = vehicle !== "transit" && c.r.chance(vehicle === "bike" ? 0.55 : vehicle ? 0.45 : 0.25);
+        const how = vehicle === "bike" ? "on your motorbike" : vehicle === "new" || vehicle === "used" ? "in your car" : "crossing the road";
+        if (mine) {
+          const damages = c.w * (0.3 + 0.7 * sev);
+          return {
+            title: c.r.pick(["A moment's inattention", "The wet road", "Too fast into the bend"]),
+            body: `An accident ${how}, and it was your fault. You're ${hurt}; your care costs ${fmt(s, care)}. The other side wants ${fmt(s, damages)} for their damage${insuredRoad ? ", most of which your insurer can cover" : ""}.`,
+            options: [
+              o("own", "Own up and pay", insuredRoad ? `${fmt(s, 0.1 * c.w)} excess, and dearer insurance for five years` : fmt(s, damages)),
+              o("fight", "Dispute it in court", `${fmt(s, 0.15 * c.w)} in lawyers; you might pay nothing, or more`),
+            ],
+            payload: { ...base, fault: true, damages, insuredRoad },
+          };
+        }
+        return {
+          title: c.r.pick(["A driver runs the red light", "Hit from behind", "Out of nowhere"]),
+          body: `Someone else's car hits you ${how}. You're ${hurt}; your care costs ${fmt(s, care)}. Their insurer offers ${fmt(s, claim)} to settle.`,
+          options: [
+            o("settle", "Take the settlement", fmt(s, claim)),
+            o("sue", "Take them to court", `${fmt(s, 0.1 * c.w)} in lawyers now; a few years, and maybe much more`),
+            o("drop", "Let it go", "No lawyers, no years of it"),
+          ],
+          payload: { ...base, fault: false },
+        };
+      }
+      if (kind === "work") {
+        const formal = !!s.job?.formal;
+        return {
+          title: c.r.pick(["Hurt on the job", "An accident at work", "The scaffold gives way"]),
+          body: `An accident at work leaves you ${hurt}. Your care costs ${fmt(s, care)}.${formal ? ` Workers' compensation offers ${fmt(s, claim * 0.6)} and paid time off.` : " There's no compensation where you work."}`,
+          options: formal
+            ? [
+                o("comp", "Take the compensation and recover", `${fmt(s, claim * 0.6)}; part of this year's pay`),
+                o("sue", "Sue your employer", "More money, maybe; you'll lose the job"),
+                o("back", "Back to work straight away", "Keep your pay; slower to heal"),
+              ]
+            : [o("rest", "Stop and heal", "Lose a good part of this year's pay"), o("back", "Keep working through it", "Keep your pay; slower to heal")],
+          payload: { ...base, formal },
+        };
+      }
+      return {
+        title: c.r.pick(["A bad fall", "The stairs", "Slipped on the ice"]),
+        body: `You fall and are ${hurt}. Care costs ${fmt(s, care)}.`,
+        options: [o("rehab", "Do the physiotherapy properly", fmt(s, care * 0.5)), o("carry", "Get on with it", "Free")],
+        payload: base,
+      };
+    },
+    resolve: (s, c, p, opt) => {
+      const sev = Number(p.sev);
+      const w = W(s);
+      pay(s, Number(p.care));
+      bump(s, "health", -[3, 10, 22][sev]);
+      bump(s, "happiness", -[1, 4, 8][sev]);
+      if (sev === 2) commit(s, { key: "injury", label: "Living with an old injury", wage: -0.03, until: s.year + 25, health: -0.5, happiness: -0.5 });
+      if (p.kind === "road" && p.fault) {
+        if (opt === "own") {
+          if (p.insuredRoad) {
+            pay(s, 0.1 * w);
+            commit(s, { key: "carins", label: "Dearer car insurance", wage: -0.03, until: s.year + 5 });
+          } else pay(s, Number(p.damages));
+          log(s, "You own up to the accident and pay for the damage.", "bad");
+        } else {
+          pay(s, 0.15 * w);
+          const ok = c.r.chance(0.45);
+          luck(s, "money", 0.45, ok, ok, ok ? "Cleared in court after an accident" : "Lost an accident case in court");
+          if (!ok) pay(s, Number(p.damages) * 1.5);
+          log(s, ok ? "The court finds the road partly to blame. You pay nothing more." : `The court finds against you: ${fmt(s, Number(p.damages) * 1.5)} in damages.`, ok ? "good" : "bad");
+        }
+      } else if (p.kind === "road") {
+        if (opt === "settle") {
+          invest(s, Number(p.claim));
+          log(s, `You settle with their insurer for ${fmt(s, Number(p.claim))}.`, "money");
+        } else if (opt === "sue") {
+          pay(s, 0.1 * w);
+          followUp(s, "accident_case", c.r.int(2, 4), { claim: Number(p.claim), against: "driver" });
+          log(s, "You hire a lawyer and take the driver to court.", "neutral");
+        } else log(s, "You let it go and get on with your life.", "neutral");
+      } else if (p.kind === "work") {
+        if (opt === "comp") {
+          invest(s, Number(p.claim) * 0.6);
+          s.flags.incomeCut = Math.max(Number(s.flags.incomeCut ?? 0), [0.05, 0.2, 0.35][sev]);
+          log(s, "You take the compensation and time off to heal.", "neutral");
+        } else if (opt === "sue") {
+          s.job = null;
+          followUp(s, "accident_case", c.r.int(2, 4), { claim: Number(p.claim), against: "employer" });
+          log(s, "You sue your employer, and lose the job over it.", "bad");
+        } else if (opt === "rest") {
+          s.flags.incomeCut = Math.max(Number(s.flags.incomeCut ?? 0), [0.1, 0.35, 0.5][sev]);
+          log(s, "You stop work to heal.", "neutral");
+        } else {
+          bump(s, "health", -[2, 8, 12][sev]);
+          log(s, "You go back to work before you've healed.", "bad");
+        }
+      } else if (opt === "rehab") {
+        pay(s, Number(p.care) * 0.5);
+        bump(s, "health", [1, 4, 8][sev]);
+        log(s, "You do the physiotherapy, and it helps.", "neutral");
+      } else {
+        bump(s, "health", -[1, 4, 6][sev]);
+        log(s, "You get on with it. It never quite heals right.", "bad");
+      }
+    },
+  },
+  {
+    id: "accident_case",
+    tag: "money",
+    followUp: true,
+    build: (s, _c, p) => {
+      const claim = Number(p.claim);
+      const offer = claim * 1.2;
+      const win = p.against === "employer" ? 0.5 : 0.62;
+      return {
+        title: "Your day in court",
+        body: `Your case against ${p.against === "employer" ? "your old employer" : "the driver"} is about to be heard. Your lawyer thinks it could bring ${fmt(s, claim * 3)}. The other side offers ${fmt(s, offer)} to settle today.`,
+        options: [o("hear", "Let the judge decide", `About a ${Math.round(win * 100)}% chance, your lawyer says`), o("settle", "Take their offer", fmt(s, offer))],
+        payload: { claim, offer, win },
+      };
+    },
+    resolve: (s, c, p, opt) => {
+      const claim = Number(p.claim);
+      if (opt === "settle") {
+        invest(s, Number(p.offer));
+        log(s, `You settle the case for ${fmt(s, Number(p.offer))}.`, "money");
+        return;
+      }
+      const win = Number(p.win);
+      const ok = c.r.chance(win);
+      luck(s, "money", win, ok, ok, ok ? "Won an injury case" : "Lost an injury case");
+      if (ok) {
+        invest(s, claim * 3);
+        log(s, `The judge rules for you: ${fmt(s, claim * 3)}.`, "good");
+      } else {
+        pay(s, 0.1 * W(s));
+        log(s, "The judge rules against you, and you pay their costs.", "bad");
+      }
+    },
+  },
   {
     id: "insurance",
     tag: "money",
@@ -3167,6 +3347,7 @@ const DEFS: EventDef[] = [
       };
     },
     resolve: (s, _c, _p, opt) => {
+      s.flags.vehicle = opt; // how you get around shapes your accident risk
       if (opt === "new") {
         pay(s, 0.2 * W(s));
         commit(s, { key: "car", label: "Car payments", wage: -0.18, until: s.year + 5, happiness: 1 });

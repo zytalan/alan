@@ -389,6 +389,10 @@ export const steady: Chooser = (s, d) => {
       return "keep";
     case "illness":
       return "best";
+    case "accident":
+      return prefer(d, "settle", "comp", "own", "rehab", "rest");
+    case "accident_case":
+      return "settle";
     case "scam_call":
       return "hang";
     case "insurance":

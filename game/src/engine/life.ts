@@ -660,7 +660,7 @@ export function choose(s: LifeState, decisionId: string, optionId: string): void
 export const FORKS = new Set([
   "secondary_choice", "after_school", "choose_uni", "choose_field", "choose_trade", "switch_major", "law_track", "med_track", "grad_next",
   "first_job", "job_offer", "startup_offer", "romance", "romance_back", "wedding", "baby", "divorce", "migration", "home_buy",
-  "start_business", "retrain", "new_field", "crypto_discovery", "parent_care",
+  "start_business", "retrain", "new_field", "crypto_discovery", "parent_care", "accident", "accident_case",
 ]);
 
 /** Keep a decision you made, so the life can be replayed with it changed. Twins and replays keep none. */
