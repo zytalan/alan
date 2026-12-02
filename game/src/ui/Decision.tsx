@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import type { Decision } from "../engine";
+import type { Decision, LuckRecord } from "../engine";
+import { ChanceBand } from "./Luck";
 
 const TAG_LABEL: Record<Decision["tag"], string> = {
   life: "Life",
@@ -12,7 +13,7 @@ const TAG_LABEL: Record<Decision["tag"], string> = {
 };
 
 /** A decision. With `onClose` it can be put aside: Esc, the close button or a click outside. */
-export function DecisionCard({ d, year, age, because, onChoose, onClose }: { d: Decision; year: number; age: number; because?: string | null; onChoose: (id: string) => void; onClose?: () => void }) {
+export function DecisionCard({ d, year, age, because, luck, onChoose, onClose }: { d: Decision; year: number; age: number; because?: string | null; luck?: LuckRecord; onChoose: (id: string) => void; onClose?: () => void }) {
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     first.current?.focus();
@@ -35,8 +36,8 @@ export function DecisionCard({ d, year, age, because, onChoose, onClose }: { d: 
   }, [d, onChoose, onClose]);
 
   return (
-    <div className="scrim" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      <section className={`decision tag-${d.tag}`} role="dialog" aria-modal="true" aria-labelledby={`t-${d.id}`}>
+    <div className={`scrim ${luck && !luck.good ? "unlucky" : ""}`} onClick={(e) => e.target === e.currentTarget && onClose?.()}>
+      <section className={`decision tag-${d.tag} ${luck ? (luck.good ? "lucky" : "unlucky") : ""}`} role="dialog" aria-modal="true" aria-labelledby={`t-${d.id}`}>
         <div className="decision-head">
           <span className="eyebrow">
             {TAG_LABEL[d.tag]} · {year} · age {age}
@@ -47,6 +48,7 @@ export function DecisionCard({ d, year, age, because, onChoose, onClose }: { d: 
             </button>
           )}
         </div>
+        {luck && <ChanceBand l={luck} />}
         <h2 id={`t-${d.id}`}>{d.title}</h2>
         <p className="body">{d.body}</p>
         {because && <p className="because">{because}</p>}

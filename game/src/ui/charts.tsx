@@ -223,7 +223,7 @@ export function LuckBars({ rows }: { rows: { label: string; value: number; note:
         const width = Math.min(50, (Math.abs(lv) / maxLog) * 50);
         const pos = lv >= 0;
         return (
-          <div key={r.label} className="luck-row" role="listitem" title={r.note}>
+          <div key={r.label} className={`luck-row ${/choice/i.test(r.label) ? "mine" : ""}`} role="listitem" title={r.note}>
             <div>
               <div style={{ fontWeight: 600 }}>{r.label}</div>
               <div className="why">{r.note}</div>

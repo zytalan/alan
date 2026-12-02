@@ -49,8 +49,8 @@ const f = (w: number) => Math.asinh(w / SCALE);
 /** How the rerolled lives spread out, with yours marked. */
 function Spread({ lives, mine }: { lives: number[]; mine: number }) {
   const [ref, w] = useWidth<HTMLDivElement>(640);
-  const h = 150;
-  const pad = { l: 8, r: 8, t: 18, b: 22 };
+  const h = 170;
+  const pad = { l: 8, r: 8, t: 40, b: 22 };
   const bins = Math.max(16, Math.min(40, Math.round(w / 18)));
   const view = useMemo(() => {
     const xs = lives.map(f);
@@ -58,9 +58,9 @@ function Spread({ lives, mine }: { lives: number[]; mine: number }) {
     const hi = Math.max(f(mine), ...xs, lo + 1e-6);
     const counts = new Array(bins).fill(0);
     for (const x of xs) counts[Math.min(bins - 1, Math.floor(((x - lo) / (hi - lo)) * bins))]++;
-    return { lo, hi, counts, top: Math.max(1, ...counts) };
+    return { lo, hi, counts };
   }, [lives, mine, bins]);
-  const { lo, hi, counts, top } = view;
+  const { lo, hi, counts } = view;
   const iw = w - pad.l - pad.r;
   const ih = h - pad.t - pad.b;
   const sx = (x: number) => pad.l + ((x - lo) / (hi - lo)) * iw;
@@ -76,25 +76,45 @@ function Spread({ lives, mine }: { lives: number[]; mine: number }) {
     ticks.push(v);
   }
   const mx = sx(f(mine));
+  // a gentle smoothing of the counts, drawn as a soft curve through the bin centres
+  const smooth = counts.map((_, i) => (0.25 * (counts[i - 1] ?? counts[i]) + 0.5 * counts[i] + 0.25 * (counts[i + 1] ?? counts[i])));
+  const peak = Math.max(1e-6, ...smooth);
+  const pts = smooth.map((c, i) => [pad.l + (i + 0.5) * bw, pad.t + ih - (c / peak) * ih] as const);
+  const ends = [[pad.l, pts[0][1]] as const, ...pts, [pad.l + iw, pts[pts.length - 1][1]] as const];
+  let curve = `M${ends[0][0]} ${ends[0][1]}`;
+  for (let i = 0; i < ends.length - 1; i++) {
+    const p0 = ends[Math.max(0, i - 1)], p1 = ends[i], p2 = ends[i + 1], p3 = ends[Math.min(ends.length - 1, i + 2)];
+    const c1y = Math.min(pad.t + ih, p1[1] + (p2[1] - p0[1]) / 6), c2y = Math.min(pad.t + ih, p2[1] - (p3[1] - p1[1]) / 6);
+    curve += ` C${p1[0] + (p2[0] - p0[0]) / 6} ${c1y} ${p2[0] - (p3[0] - p1[0]) / 6} ${c2y} ${p2[0]} ${p2[1]}`;
+  }
+  // where the curve passes your life, for the marker to stand on
+  const at = Math.min(pts.length - 1, Math.max(0, Math.floor((mx - pad.l) / bw)));
+  const my = pts[at][1];
   return (
     <div ref={ref} className="spread">
       <svg width={w} height={h} role="img" aria-label={`How ${lives.length} rerolled lives spread out by average adult wealth, with yours marked at ${usd(mine)}`}>
-        {counts.map((c, i) => {
-          const bh = (c / top) * ih;
-          const x0 = pad.l + i * bw;
-          const below = x0 + bw / 2 < mx;
-          return c ? (
-            <rect key={i} x={x0 + 1} y={pad.t + ih - bh} width={Math.max(1, bw - 2)} height={bh} rx={1.5} fill="var(--series-1)" opacity={below ? 0.35 : 0.8} />
-          ) : null;
-        })}
+        <defs>
+          <linearGradient id="spread-luck" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stopColor="var(--luck-bad)" stopOpacity={0.55} />
+            <stop offset="0.5" stopColor="var(--series-1)" stopOpacity={0.35} />
+            <stop offset="1" stopColor="var(--luck-good)" stopOpacity={0.6} />
+          </linearGradient>
+        </defs>
+        <path d={`${curve} L${pad.l + iw} ${pad.t + ih} L${pad.l} ${pad.t + ih} Z`} fill="url(#spread-luck)" />
+        <path d={curve} fill="none" stroke="var(--ink-2)" strokeWidth={1.5} strokeLinejoin="round" />
         <line x1={pad.l} x2={w - pad.r} y1={pad.t + ih + 0.5} y2={pad.t + ih + 0.5} stroke="var(--grid)" />
         {ticks.map((v) => (
           <text key={v} x={sx(f(v))} y={h - 6} textAnchor="middle" className="tick">
             {v === 0 ? "$0" : compact(v)}
           </text>
         ))}
-        <line x1={mx} x2={mx} y1={pad.t - 4} y2={pad.t + ih} stroke="var(--ink)" strokeWidth={2} />
-        <text x={Math.min(Math.max(mx, pad.l + 14), w - pad.r - 14)} y={pad.t - 7} textAnchor="middle" className="you">
+        <line x1={mx} x2={mx} y1={my + 4} y2={pad.t + ih} stroke="var(--ink)" strokeWidth={1.5} strokeDasharray="2 3" />
+        <g transform={`translate(${mx} ${my - 15})`} className="you-marker">
+          <circle cx={0} cy={-7} r={3.6} fill="var(--ink)" />
+          <path d="M-5.5 7 C-5.5 0 -3.5 -2.6 0 -2.6 S5.5 0 5.5 7 Z" fill="var(--ink)" />
+          <circle cx={0} cy={13} r={3} fill="var(--sheet)" stroke="var(--ink)" strokeWidth={2} />
+        </g>
+        <text x={Math.min(Math.max(mx, pad.l + 14), w - pad.r - 14)} y={Math.max(11, my - 30)} textAnchor="middle" className="you">
           You
         </text>
       </svg>
