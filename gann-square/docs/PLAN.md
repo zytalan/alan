@@ -93,9 +93,11 @@ Node.js isn't installed.
 - **Phase 3b: Trends** ✅ Up / down / both from the selected cell, with solid fills,
   split cells where they overlap, and direction arrows (page), plus
   `gann square --mark N --trend up|down|both` (terminal).
+- **Phase 3c: Easier page** ✅ One flow (pick a date or price, pick a trend, read what comes
+  next), clickable results, settings out of the way, English and Chinese. Date squares are
+  sized by an end date. Settings saved by earlier versions still load.
 - **Phase 4: Next, pick what's useful**
   - Several pivots at once (e.g. uptrend from a low and downtrend from a high).
-  - Chinese interface.
   - Mirror cells (the reference site's 镜像) and more angle-line options.
   - Other squares: 144, 90, 52 (weekly), and the hexagon.
   - Load an OHLC CSV and draw the levels and time projections on a price chart.

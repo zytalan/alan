@@ -60,6 +60,9 @@ def test_render(tmp_path):
     )
     html = path.read_text(encoding="utf-8")
     assert html.startswith("<!doctype html>")
+    head, body = html.split("</head>")
+    assert "<title>Square of Nine</title>" in head and "<style>" in head
+    assert '<div class="app">' in body
     init = json.loads(
         re.search(r'<script id="gann-init" type="application/json">(.*?)</script>', html).group(1)
     )

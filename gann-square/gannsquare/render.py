@@ -7,11 +7,14 @@ from importlib import resources
 
 INIT_TAG = '<script id="gann-init" type="application/json">{}</script>'
 
+BODY_MARK = "<!-- body -->"
+
 SKELETON = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{head}
 </head>
 <body>
 {body}
@@ -33,4 +36,5 @@ def render_document(settings: dict | None = None) -> str:
         body = body.replace(
             INIT_TAG, f'<script id="gann-init" type="application/json">{payload}</script>'
         )
-    return SKELETON.format(body=body)
+    head, _, body = body.partition(BODY_MARK)
+    return SKELETON.format(head=head.strip(), body=body.strip())

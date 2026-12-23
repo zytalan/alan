@@ -27,26 +27,21 @@ gann render --dates 2026-01-02 --unit trading --open # open in date mode
 
 On the page:
 
-- **Range**: Start (centre), End and Step. The square grows to the rings it needs.
-- **Cells show**: Numbers, or Dates from a centre date, adding 1 day, trading day,
-  week, month or year per cell. Numbers can stay under the dates.
-- **Click a cell** to select it. The panel shows its ring and angle and the levels
-  every 45° (or 15°–180°), and rings those levels on the square: red above, green
-  below. Switch to *Marks it* to color cells instead.
-- **Trend (上升/下降趋势)**: in the toolbar, choose *Up*, *Down*, *Both* or *Off*. The
-  selected cell is the pivot (yellow, thick border). The cells marked are the ones
-  ganninvestor.com marks: a line from the pivot straight across the square, plus the
-  centre line at right angles to it (90° clockwise for Up, counter-clockwise for Down).
-  Uptrend cells are solid red, downtrend solid green, cells on both half and half.
-  When cells show dates, the lines run on to the edge of the square so the dates after
-  the pivot show too; those are solid, and the earlier part of each line is pale.
-  Arrows along the cell edges show which way each line runs (*Arrows* switches them
-  off). The panel lists the next marked values, or the next dates after the pivot.
-- **Find** jumps to a number or a date (YYYY-MM-DD).
-- **View**: angle lines, diagonals through the pivot, level rings on/off, ring shading,
-  zoom. *Fit* sizes the cells so the whole square fits on screen.
+- **Look at** dates or prices, then pick the one to **start from**: type it at the top, step
+  with ‹ ›, or click a cell. A date or price past the end makes the square bigger.
+- **Show trend**: Up (red), Down (green), Both or Off. The marked cells are the ones
+  ganninvestor.com marks. With dates, the lines run on to the edge of the square: dates after
+  the chosen one are solid, the earlier part of each line is pale.
+- **Next dates / Next prices** lists what comes next on each trend. The first date still to
+  come is outlined; click a row to find it on the square. *Look further ahead* adds a year.
+- **Angle levels** lists the square-root levels every 15°–180°. With dates it shows later
+  dates only. They can be outlined on the square.
+- **Settings**: range (start date, what each cell is worth, end date, or price from/to/step),
+  lines, shading, arrows.
+- Mark cells with a colour from the panel or by double-clicking. Arrow keys move the
+  selected cell. The page is in English and Chinese.
 
-Your settings and marks are kept in that browser.
+Settings and marks are kept in that browser.
 
 ## Command line
 
@@ -62,9 +57,9 @@ gann time 2026-01-02 --unit trading # dates on the crosses/diagonals from a pivo
 
 ## Publishing it as a website
 
-`docs/gann-square/index.html` (at the repo root) is a ready-to-serve copy of the page.
-With GitHub Pages set to deploy `main` from `/docs`, it is live at
-`https://zytalan.github.io/alan/gann-square/`.
+`docs/gann-square/index.html` (at the repo root) is a ready-to-serve copy of the page. It is
+not live on GitHub Pages: the workflow on `main` publishes the game there, and a repo has
+one Pages site. To serve both, add this folder to what that workflow uploads.
 
 After changing the page, refresh that copy (a test fails if you forget):
 

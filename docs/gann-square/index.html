@@ -2,435 +2,394 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-</head>
-<body>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Square of Nine</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Interactive Gann Square of Nine for traders. Pick a date or a price, choose an uptrend, a downtrend or both, and it marks the trend lines on the square and lists the next dates or prices to watch. A large number spiral with solid red and green lines beside a results panel. English and Chinese. Also called Gann wheel, Gann calculator or 江恩四方图.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62.5..125,400..800&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap">
 <style>
-  /* Layout: an instrument panel. A strip of controls over a drafting board, with a readout column beside it. */
+  /* One exact drawing (the square) beside its answer. White, black and concrete; yellow is only
+     ever the selected cell; red is up and green is down, as on Chinese charts. */
   :root {
-    --paper: #eef1f4;
-    --sheet: #ffffff;
-    --ink: #18212b;
-    --ink-2: #5a6572;
-    --rule: #d3d9e0;
-    --band: #e2e8ef;
-    --field: #ffffff;
-    --accent: #1f3f66;
-    --on-accent: #ffffff;
-    --cross: #2263c9;
-    --diag: #cc3a32;
-    --select: #eaa21a;
-    --on-select: #1c1403;
-    --up: #cf3a2c;
-    --down: #13875a;
-    --rise: #e2382d;
-    --fall: #1f9a52;
-    --on-trend: #ffffff;
-    --rise-soft: #f7c9c3;
-    --fall-soft: #c3e8d1;
-    --rise-line: #5c0f0a;
-    --fall-line: #08401f;
-    --halo: #ffffff;
-    --danger: #b3261e;
-    --font-ui: "Archivo", "Segoe UI", system-ui, sans-serif;
-    --font-data: "IBM Plex Sans Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #1a1a19);
+    --ink: light-dark(#141413, #f2f2ee);
+    --ink-2: light-dark(#5c5c57, #aaaaa3);
+    --plane: light-dark(#d8d8d4, #2b2b29);
+    --plane-2: light-dark(#f0f0ec, #242422);
+    --rule: light-dark(#d5d5d0, #3b3b38);
+    --edge: light-dark(#8f8f88, #6c6c66);
+    --field: light-dark(#ffffff, #1a1a19);
+    --select: #ffe600;
+    --on-select: #141413;
+    --cross: light-dark(#2263c9, #6ea5ff);
+    --diag: light-dark(#cc3a32, #ff7a70);
+    --today: light-dark(#1557c0, #7db0ff);
+    --up: light-dark(#d42a20, #dc4036);
+    --down: light-dark(#14804a, #1f8f56);
+    --up-ink: light-dark(#bd2219, #ff8b81);
+    --down-ink: light-dark(#0f6e3e, #62cf97);
+    --up-soft: light-dark(#f8cfca, #56282a);
+    --down-soft: light-dark(#c5e6d2, #1d4430);
+    --ui: "Hanken Grotesk", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    --data: "IBM Plex Sans Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --paper: #0e1318; --sheet: #151c24; --ink: #e4e9ef; --ink-2: #94a1af; --rule: #2a3542;
-      --band: #1d2731; --field: #10161d; --accent: #9cc0ee; --on-accent: #0e1318;
-      --cross: #5c9cff; --diag: #ff6a5f; --select: #f3b43c; --on-select: #1c1403;
-      --up: #ff7b6e; --down: #4fcf8e; --danger: #ff8a80;
-      --rise: #d8392f; --fall: #23964f; --on-trend: #ffffff; --rise-line: #ffd9d4; --fall-line: #d2f7e0; --halo: #0e1318;
-      --rise-soft: #4d2522; --fall-soft: #1a3d2a;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --paper: #0e1318; --sheet: #151c24; --ink: #e4e9ef; --ink-2: #94a1af; --rule: #2a3542;
-    --band: #1d2731; --field: #10161d; --accent: #9cc0ee; --on-accent: #0e1318;
-    --cross: #5c9cff; --diag: #ff6a5f; --select: #f3b43c; --on-select: #1c1403;
-    --up: #ff7b6e; --down: #4fcf8e; --danger: #ff8a80;
-    --rise: #d8392f; --fall: #23964f; --on-trend: #ffffff; --rise-line: #ffd9d4; --fall-line: #d2f7e0; --halo: #0e1318;
-    --rise-soft: #4d2522; --fall-soft: #1a3d2a;
-    color-scheme: dark;
-  }
-  *, *::before, *::after { box-sizing: border-box; }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  *, *::before, *::after { box-sizing: border-box; min-width: 0; }
   [hidden] { display: none !important; }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font: 14px/1.45 var(--font-ui);
-  }
-  .app {
-    max-width: 1680px;
-    margin: 0 auto;
-    padding-block: 18px 32px;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--ui); overflow-x: clip; }
+  h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--today); outline-offset: 2px; }
 
-  /* Header */
-  .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-  .top h1 {
-    margin: 0;
-    font-family: var(--font-ui);
-    font-stretch: 125%;
-    font-variation-settings: "wdth" 125;
-    font-weight: 800;
-    font-size: 26px;
-    letter-spacing: -0.01em;
-    text-wrap: balance;
-  }
-  .top .tag {
-    font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2);
-  }
-  .summary {
-    margin: 0; font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink-2);
-  }
+  .app { min-height: 100%; display: flex; flex-direction: column; }
 
-  /* Controls */
-  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
-  .grp {
-    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px;
-    padding: 8px 10px 10px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px;
-    min-width: 0;
+  /* Top band: the two choices, in reading order */
+  .top {
+    background: var(--plane);
+    display: flex; flex-wrap: wrap; align-items: end; gap: 12px 28px;
+    padding-block: 14px;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
   }
-  .gl {
-    flex-basis: 100%;
-    font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2);
-  }
-  .f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
-  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); padding-bottom: 6px; cursor: pointer; }
-  input, select, button { font: inherit; color: var(--ink); }
-  input[type="number"], input[type="text"], input[type="date"], select {
-    height: 32px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--field);
-    font-family: var(--font-data); font-size: 14px; font-variant-numeric: tabular-nums;
-  }
-  input[type="number"] { width: 7.5em; }
-  input[type="text"] { width: 10em; }
-  input[type="color"] { width: 44px; height: 32px; padding: 2px; border: 1px solid var(--rule); border-radius: 4px; background: var(--field); }
-  input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
-  button {
-    height: 32px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 4px; background: var(--field);
-    cursor: pointer; font-size: 13px; font-weight: 600;
-  }
-  button:hover { border-color: var(--ink-2); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-  :focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
-  .seg { display: inline-flex; }
-  .seg button { border-radius: 0; }
-  .seg button:first-child { border-radius: 4px 0 0 4px; }
-  .seg button:last-child { border-radius: 0 4px 4px 0; }
-  .seg button + button { border-left: 0; }
-  .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-  .zoom { display: inline-flex; gap: 4px; }
-  .zoom button { min-width: 34px; padding: 0 8px; }
-  .pill {
-    align-self: flex-end; height: 32px; display: inline-flex; align-items: center; padding: 0 10px;
-    border-radius: 16px; background: var(--band); font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: 13px;
-  }
-  .inline { display: contents; }
-  .msg { margin: 0; min-height: 1.2em; font-size: 13px; color: var(--ink-2); }
-  .msg.err { color: var(--danger); font-weight: 600; }
+  .top h1 { font-size: 30px; line-height: 44px; font-weight: 600; letter-spacing: -0.02em; margin-right: 8px; }
+  .step { display: grid; gap: 4px; }
+  .step > span, .field > span { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+  .top .step > span { color: var(--ink); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .end { margin-left: auto; }
 
-  /* Work area */
-  .work { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
-  .board-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .hover {
-    margin: 0; min-height: 1.45em; font-family: var(--font-data); font-variant-numeric: tabular-nums;
-    font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .btn, input:not([type="checkbox"]), select {
+    height: 44px; border: 1px solid var(--edge); border-radius: 4px; background: var(--field); padding: 0 12px;
   }
-  .wrap {
-    overflow: auto; max-height: 80vh; padding: 12px; background: var(--sheet);
-    border: 1px solid var(--rule); border-radius: 6px; overscroll-behavior: contain;
-  }
-  .board { position: relative; width: max-content; margin: 0 auto; }
+  .btn { font-weight: 600; font-size: 15px; white-space: nowrap; }
+  .btn:hover { border-color: var(--ink); }
+  .btn.icon { width: 44px; padding: 0; font-size: 20px; line-height: 1; }
+  .btn.quiet { background: transparent; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; padding: 0 6px; }
+  .btn.solid { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  input:not([type="checkbox"]), select { font-variant-numeric: tabular-nums; }
+  #pivotDate { width: 164px; font-weight: 600; }
+  #pivotNum { width: 128px; font-weight: 600; }
+
+  .seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 4px; background: var(--field); overflow: hidden; }
+  .seg button { height: 42px; border: 0; background: transparent; padding: 0 14px; font-weight: 600; font-size: 15px; white-space: nowrap; }
+  .seg button + button { border-left: 1px solid var(--rule); }
+  .seg button:hover { background: var(--plane-2); }
+  .seg button:focus-visible { outline-offset: -3px; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  #trendUp[aria-pressed="true"] { background: var(--up); color: #fff; }
+  #trendDown[aria-pressed="true"] { background: var(--down); color: #fff; }
+  #trendBoth[aria-pressed="true"] { background: linear-gradient(100deg, var(--up) 0 50%, var(--down) 50% 100%); color: #fff; }
+
+  /* Message with one possible action */
+  .msg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; background: var(--ink); color: var(--bg); padding: 8px 20px; font-size: 15px; }
+  .msg .btn { height: 36px; background: var(--bg); color: var(--ink); }
+  .msg .shut { margin-left: auto; background: transparent; color: inherit; border-color: transparent; }
+
+  /* Square and panel */
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; }
+  .stage { display: flex; flex-direction: column; padding: 12px 20px 14px; gap: 8px; }
+  .cap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 15px; }
+  .cap .btn { height: 36px; }
+  .zoom { margin-left: auto; display: flex; gap: 4px; }
+  .zoom .btn { height: 36px; }
+  .zoom .icon { width: 36px; }
+  .wrap { flex: 1; overflow: auto; overscroll-behavior: contain; display: grid; }
+  .board { position: relative; width: max-content; margin: auto; }
   .grid {
-    display: grid; gap: 1px; background: var(--rule); outline: 1px solid var(--rule);
-    grid-template-columns: repeat(var(--m), var(--cell));
-    grid-auto-rows: var(--cell);
+    display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--edge);
+    grid-template-columns: repeat(var(--m), var(--cell)); grid-auto-rows: var(--cell);
+    font-family: var(--data); touch-action: manipulation;
   }
   .c {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: var(--sheet); color: var(--ink); line-height: 1.05; overflow: hidden; white-space: nowrap;
-    font-family: var(--font-data); font-variant-numeric: tabular-nums; cursor: pointer; user-select: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05;
+    background: var(--bg); overflow: hidden; white-space: nowrap; cursor: pointer; user-select: none;
+    font-variant-numeric: tabular-nums;
   }
-  .c.band { background: var(--band); }
-  .c.ctr { background: var(--band); font-weight: 600; }
-  .c .v { font-size: 0.8em; color: var(--ink-2); }
-  .c:hover { box-shadow: inset 0 0 0 1px var(--ink); }
-  .c.lvu { box-shadow: inset 0 0 0 2px var(--up); font-weight: 600; }
-  .c.lvd { box-shadow: inset 0 0 0 2px var(--down); font-weight: 600; }
-  .c.tru, .c.trd, .c.trb { color: var(--on-trend) !important; font-weight: 700; text-shadow: 0 0 2px rgba(0, 0, 0, 0.35); }
-  .c.tru { background: var(--rise) !important; }
-  .c.trd { background: var(--fall) !important; }
-  .c.trb { background: linear-gradient(135deg, var(--rise) 0 50%, var(--fall) 50% 100%) !important; }
-  .c.tru.past, .c.trd.past, .c.trb.past { color: var(--ink) !important; font-weight: 600; text-shadow: none; }
-  .c.tru.past { background: var(--rise-soft) !important; }
-  .c.trd.past { background: var(--fall-soft) !important; }
-  .c.trb.past { background: linear-gradient(135deg, var(--rise-soft) 0 50%, var(--fall-soft) 50% 100%) !important; }
-  .c.tru .v, .c.trd .v, .c.trb .v { color: inherit; opacity: 0.85; }
-  .grid.nolv .c.lvu, .grid.nolv .c.lvd { box-shadow: none; font-weight: inherit; }
-  .c.lvu.tru, .c.lvu.trd, .c.lvu.trb, .c.lvd.tru, .c.lvd.trd, .c.lvd.trb { box-shadow: inset 0 0 0 2px var(--on-trend); }
-  .c.sel, .c.sel:hover { background: var(--select) !important; color: var(--on-select) !important; font-weight: 700; box-shadow: inset 0 0 0 3px var(--ink); text-shadow: none; }
-  .c.sel .v { color: var(--on-select); }
-  .overlay { position: absolute; left: 0; top: 0; pointer-events: none; overflow: hidden; }
-  .overlay line { stroke-width: 1.4; opacity: 0.6; }
-  .overlay .ln-cross { stroke: var(--cross); }
-  .overlay .ln-diag { stroke: var(--diag); }
-  .overlay .ln-tan { stroke: var(--select); stroke-dasharray: 6 4; opacity: 0.9; stroke-width: 1.6; }
-  .overlay line.ar-up, .overlay line.ar-down { stroke-width: 2.2; opacity: 0.95; stroke-linecap: round; }
-  .overlay line.ar-up { stroke: var(--rise-line); }
-  .overlay line.ar-down { stroke: var(--fall-line); }
-  .overlay .ah-up { fill: var(--rise-line); stroke: var(--halo); stroke-width: 1.2; }
-  .overlay .ah-down { fill: var(--fall-line); stroke: var(--halo); stroke-width: 1.2; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: 12px; color: var(--ink-2); }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .sw { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; }
-  .sw.cross { border-color: var(--cross); }
-  .sw.diag { border-color: var(--diag); }
-  .sw.box { width: 12px; height: 12px; border: 2px solid; border-radius: 2px; }
-  .sw.up { border-color: var(--up); }
-  .sw.down { border-color: var(--down); }
-  .sw.sel { background: var(--select); border-color: var(--select); }
-  .sw.rise { background: var(--rise); border-color: var(--rise); }
-  .sw.fall { background: var(--fall); border-color: var(--fall); }
-  .sw.both { background: linear-gradient(135deg, var(--rise) 0 50%, var(--fall) 50% 100%); border-color: transparent; }
-  .sw.soft { background: linear-gradient(135deg, var(--rise-soft) 0 50%, var(--fall-soft) 50% 100%); border-color: transparent; }
-  .sw.sel { box-shadow: inset 0 0 0 2px var(--ink); }
-  .trend { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--rule); }
-  .trend-grp { border-color: var(--ink-2); }
-  #trendUp[aria-pressed="true"] { background: var(--rise); border-color: var(--rise); color: var(--on-trend); }
-  #trendDown[aria-pressed="true"] { background: var(--fall); border-color: var(--fall); color: var(--on-trend); }
-  #trendBoth[aria-pressed="true"] { background: linear-gradient(135deg, var(--rise) 0 50%, var(--fall) 50% 100%); border-color: var(--fall); color: var(--on-trend); }
+  .c i { font-style: normal; font-size: 0.74em; color: var(--ink-2); }
+  .grid.tiny .c i { display: none; }
+  .c.band { background: var(--plane-2); }
+  .c:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+  .c.today { box-shadow: inset 0 0 0 2px var(--today); font-weight: 700; }
+  .c.lv { box-shadow: inset 0 0 0 2px var(--ink-2); font-weight: 600; }
+  .c.tru, .c.trd, .c.trb { color: #fff !important; font-weight: 700; }
+  .c.tru { background: var(--up) !important; }
+  .c.trd { background: var(--down) !important; }
+  .c.trb { background: linear-gradient(135deg, var(--up) 0 50%, var(--down) 50% 100%) !important; }
+  .c.tru.past, .c.trd.past, .c.trb.past { color: var(--ink) !important; font-weight: 500; }
+  .c.tru.past { background: var(--up-soft) !important; }
+  .c.trd.past { background: var(--down-soft) !important; }
+  .c.trb.past { background: linear-gradient(135deg, var(--up-soft) 0 50%, var(--down-soft) 50% 100%) !important; }
+  .c.tru i, .c.trd i, .c.trb i { color: inherit; }
+  .c.lv.tru, .c.lv.trd, .c.lv.trb { box-shadow: inset 0 0 0 2px #fff; }
+  .c.today.tru, .c.today.trd, .c.today.trb { box-shadow: inset 0 0 0 2px var(--today), inset 0 0 0 3px #fff; }
+  .c.sel, .c.sel:hover { background: var(--select) !important; color: var(--on-select) !important; font-weight: 700; box-shadow: inset 0 0 0 3px #141413; }
+  .c.sel i { color: inherit; }
+  .c.peek { outline: 4px solid var(--ink); outline-offset: 1px; z-index: 2; position: relative; }
+  .overlay { position: absolute; left: 1px; top: 1px; pointer-events: none; overflow: hidden; }
+  .overlay line { stroke-width: 1.3; opacity: 0.42; }
+  .overlay .x { stroke: var(--cross); }
+  .overlay .d { stroke: var(--diag); }
+  .overlay .t { stroke: var(--ink); stroke-dasharray: 6 4; opacity: 0.75; }
+  .overlay .a { stroke: var(--ink); stroke-width: 2; opacity: 0.9; }
+  .overlay path { fill: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; color: var(--ink-2); list-style: none; }
+  .legend li { display: flex; align-items: center; gap: 7px; }
+  .k { flex: none; width: 15px; height: 15px; border-radius: 2px; }
+  .k.sel { background: var(--select); box-shadow: inset 0 0 0 2px #141413; }
+  .k.up { background: var(--up); }
+  .k.down { background: var(--down); }
+  .k.both { background: linear-gradient(135deg, var(--up) 0 50%, var(--down) 50% 100%); }
+  .k.past { background: linear-gradient(135deg, var(--up-soft) 0 50%, var(--down-soft) 50% 100%); }
+  .k.today { box-shadow: inset 0 0 0 2px var(--today); }
+  .k.lv { box-shadow: inset 0 0 0 2px var(--ink-2); }
 
-  /* Readout */
-  .readout { display: flex; flex-direction: column; gap: 12px; min-width: 0; position: sticky; top: env(safe-area-inset-top, 0px); }
-  .card { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-  .eyebrow { margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
-  .big {
-    margin: 0; font-family: var(--font-ui); font-stretch: 112%; font-variation-settings: "wdth" 112;
-    font-weight: 700; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
-  }
-  .sub { margin: 0; font-family: var(--font-data); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: 13px; }
+  .tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--bg); padding: 7px 11px; border-radius: 4px; font-size: 14px; line-height: 1.35; max-width: 260px; }
+  .tip b { display: block; font-weight: 600; font-size: 15px; }
+
+  /* Panel */
+  .panel { border-left: 1px solid var(--rule); display: flex; flex-direction: column; }
+  .tabs { display: flex; border-bottom: 1px solid var(--rule); padding: 0 12px; }
+  .tabs button { flex: 1; height: 50px; border: 0; background: transparent; font-weight: 600; font-size: 15px; color: var(--ink-2); border-bottom: 3px solid transparent; padding: 0 4px; }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button:focus-visible { outline-offset: -3px; }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+  .pane { padding: 18px 20px 24px; display: grid; gap: 18px; align-content: start; }
+  .pane h2 { font-size: 15px; font-weight: 500; color: var(--ink-2); line-height: 1.3; }
+  .big { font-size: 34px; line-height: 1.08; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .sub { color: var(--ink-2); font-size: 15px; }
+  .note { font-size: 14px; color: var(--ink-2); }
+
+  .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px 16px; }
+  .lists h3 { font-size: 16px; font-weight: 700; color: #fff; padding: 7px 12px; border-radius: 4px 4px 0 0; }
+  .lists .u h3 { background: var(--up); }
+  .lists .n h3 { background: var(--down); }
+  .lists h4 { margin: 10px 12px 2px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+  .lists ul { list-style: none; }
+  .hit { width: 100%; min-height: 52px; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--rule); padding: 7px 12px; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; }
+  .hit:hover { background: var(--plane-2); }
+  .hit:focus-visible { outline-offset: -3px; }
+  .hit b { grid-column: 1 / -1; white-space: nowrap; font-weight: 600; font-size: 15.5px; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .hit small { grid-column: 1; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .hit .k { grid-column: 2; }
+  .hit.gone b { font-weight: 400; color: var(--ink-2); }
+  .hit.next { background: var(--plane-2); box-shadow: inset 0 0 0 2px var(--ink); }
+  .none { padding: 12px; font-size: 15px; color: var(--ink-2); }
+
+  .marks { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; border-top: 1px solid var(--rule); padding-top: 14px; }
+  .marks > span { margin-right: 8px; font-size: 15px; }
+  .marks button { width: 36px; height: 44px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; }
+  .marks button::before { content: ""; width: 24px; height: 24px; border-radius: 50%; background: var(--mk); }
+  .marks button[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+  .marks .off { width: auto; padding: 0 8px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+  .marks .off::before { display: none; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { font-size: 14px; font-weight: 500; color: var(--ink-2); text-align: right; padding: 6px 4px; border-bottom: 2px solid var(--ink); }
+  td { text-align: right; padding: 9px 4px; border-bottom: 1px solid var(--rule); }
+  th:first-child, td:first-child { text-align: left; }
+  tr.q td { font-weight: 600; }
+  .upt { color: var(--up-ink); } .dnt { color: var(--down-ink); }
+
+  .field { display: grid; gap: 4px; }
+  .field input, .field select { width: 100%; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .set { display: grid; gap: 12px; }
+  .set + .set { border-top: 1px solid var(--rule); padding-top: 18px; }
+  .set[hidden]:first-child + .set { border-top: 0; padding-top: 0; }
+  .pane .set h2 { color: var(--ink); font-weight: 600; font-size: 17px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips .btn { font-size: 14px; font-weight: 500; }
+  .chk { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; }
+  .chk input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); flex: none; }
+  details summary { cursor: pointer; font-size: 15px; padding: 8px 0; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 15px; padding-bottom: 6px; }
   .facts dt { color: var(--ink-2); }
-  .facts dd { margin: 0; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
-  .card h2 { margin: 0; font-size: 16px; font-weight: 700; font-stretch: 112%; font-variation-settings: "wdth" 112; }
-  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .lv-controls { display: flex; flex-wrap: wrap; gap: 8px; }
-  .lv-controls input[type="number"] { width: 8.5em; }
-  .tbl-wrap { overflow-x: auto; }
-  table.lv { width: 100%; border-collapse: collapse; font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: 14px; }
-  table.lv th { text-align: right; font-family: var(--font-ui); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); padding: 4px 6px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
-  table.lv th:first-child, table.lv td:first-child { text-align: left; }
-  table.lv td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--band); white-space: nowrap; }
-  table.lv tr.major td { font-weight: 600; }
-  table.lv tr.major td:first-child { color: var(--accent); }
-  table.lv td.up { color: var(--up); }
-  table.lv td.down { color: var(--down); }
-  table.lv td small { display: block; font-size: 11px; color: var(--ink-2); font-weight: 400; }
-  .note { margin: 0; font-size: 12px; color: var(--ink-2); }
 
-  @media (max-width: 960px) {
-    .work { grid-template-columns: minmax(0, 1fr); }
-    .readout { position: static; }
-    .wrap { max-height: 70vh; }
+  dialog { border: 0; border-radius: 6px; padding: 28px; max-width: 560px; width: calc(100% - 32px); background: var(--bg); color: var(--ink); }
+  dialog::backdrop { background: rgba(20, 20, 19, 0.55); }
+  dialog h2 { font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 16px; }
+  dialog ol { padding-left: 1.3em; display: grid; gap: 12px; }
+  dialog p { margin: 18px 0; color: var(--ink-2); font-size: 15px; }
+
+  @media (min-width: 1000px) {
+    .app { height: 100%; }
+    main { min-height: 0; }
+    .stage, .panel { min-height: 0; }
+    .panel .body { overflow-y: auto; }
   }
-  @media (max-width: 480px) {
-    .grp { flex: 1 1 100%; }
-    .top h1 { font-size: 22px; }
+  @media (max-width: 999px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    .panel { border-left: 0; border-top: 1px solid var(--rule); }
+    .wrap { max-height: 78vh; }
+    .end { order: 1; }
+    .top .step ~ .step { order: 2; }
   }
+  @media (max-width: 640px) {
+    .top { gap: 12px 14px; padding-inline: 16px; }
+    .top h1 { font-size: 26px; flex: 1; }
+    .top .step { order: 2; width: 100%; }
+    .stage { padding-inline: 16px; }
+    .pane { padding-inline: 16px; }
+    .seg { display: flex; } .seg button { flex: 1; padding: 0 8px; }
+    #pivotDate, #pivotNum { flex: 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .c.peek { transition: outline-color 0.2s; } }
 </style>
-
+</head>
+<body>
 <script id="gann-init" type="application/json">{}</script>
 
 <div class="app">
   <header class="top">
-    <h1>Square of Nine</h1>
-    <span class="tag">W. D. Gann</span>
-    <p class="summary" id="summary"></p>
+    <h1 data-t="title">Square of Nine</h1>
+    <div class="step">
+      <span data-t="lookAt">Look at</span>
+      <div class="seg" role="group" aria-label="Look at">
+        <button type="button" id="modeDate" data-t="dates">Dates</button>
+        <button type="button" id="modeNumber" data-t="prices">Prices</button>
+      </div>
+    </div>
+    <div class="step">
+      <span id="pivotLabel">Start from this date</span>
+      <div class="row">
+        <button type="button" class="btn icon" id="prev" aria-label="Previous">‹</button>
+        <input type="date" id="pivotDate" aria-labelledby="pivotLabel">
+        <input type="number" id="pivotNum" step="any" inputmode="decimal" aria-labelledby="pivotLabel">
+        <button type="button" class="btn icon" id="next" aria-label="Next">›</button>
+        <button type="button" class="btn" id="todayBtn" data-t="today">Today</button>
+      </div>
+    </div>
+    <div class="step">
+      <span data-t="showTrend">Show trend</span>
+      <div class="seg" role="group" aria-label="Show trend">
+        <button type="button" id="trendUp"></button>
+        <button type="button" id="trendDown"></button>
+        <button type="button" id="trendBoth"></button>
+        <button type="button" id="trendOff"></button>
+      </div>
+    </div>
+    <div class="row end">
+      <button type="button" class="btn quiet" id="helpBtn" data-t="help">How to use</button>
+      <button type="button" class="btn quiet" id="langBtn" lang="zh">中文</button>
+    </div>
   </header>
 
-  <div class="controls">
-    <div class="grp" role="group" aria-labelledby="g-range">
-      <span class="gl" id="g-range">Range</span>
-      <label class="f" for="start">Start (centre)<input id="start" type="number" step="any" inputmode="decimal"></label>
-      <label class="f" for="end">End<input id="end" type="number" step="any" inputmode="decimal"></label>
-      <label class="f" for="step">Step<input id="step" type="number" step="any" min="0" inputmode="decimal"></label>
-      <output class="pill" id="ringsOut" for="start end step"></output>
-    </div>
-
-    <div class="grp trend-grp" role="group" aria-labelledby="g-trend">
-      <span class="gl" id="g-trend">Trend from the selected cell</span>
-      <div class="seg">
-        <button type="button" id="trendOff" aria-pressed="false">Off</button>
-        <button type="button" id="trendUp" aria-pressed="false">▲ Up</button>
-        <button type="button" id="trendDown" aria-pressed="false">▼ Down</button>
-        <button type="button" id="trendBoth" aria-pressed="false">Both</button>
-      </div>
-      <label class="chk" for="arrows"><input type="checkbox" id="arrows"> Arrows</label>
-    </div>
-
-    <div class="grp" role="group" aria-labelledby="g-labels">
-      <span class="gl" id="g-labels">Cells show</span>
-      <div class="seg">
-        <button type="button" id="modeNumber" aria-pressed="true">Numbers</button>
-        <button type="button" id="modeDate" aria-pressed="false">Dates</button>
-      </div>
-      <div class="inline" id="dateOpts">
-        <label class="f" for="startDate">Centre date<input id="startDate" type="date"></label>
-        <label class="f" for="unit">Each cell adds
-          <select id="unit">
-            <option value="day">1 calendar day</option>
-            <option value="trading">1 trading day</option>
-            <option value="week">1 week</option>
-            <option value="month">1 month</option>
-            <option value="year">1 year</option>
-          </select>
-        </label>
-        <label class="chk" for="showNums"><input type="checkbox" id="showNums"> Numbers under dates</label>
-      </div>
-    </div>
-
-    <div class="grp" role="group" aria-labelledby="g-view">
-      <span class="gl" id="g-view">View</span>
-      <label class="chk" for="lines"><input type="checkbox" id="lines"> Angle lines</label>
-      <label class="chk" for="tangents"><input type="checkbox" id="tangents"> Pivot diagonals</label>
-      <label class="chk" for="lvRings"><input type="checkbox" id="lvRings"> Level rings</label>
-      <label class="f" for="shade">Shade rings
-        <select id="shade">
-          <option value="0">Off</option>
-          <option value="2">Every 2nd</option>
-          <option value="3">Every 3rd</option>
-          <option value="4">Every 4th</option>
-          <option value="5">Every 5th</option>
-        </select>
-      </label>
-      <div class="zoom">
-        <button type="button" id="zoomOut" aria-label="Smaller cells">−</button>
-        <button type="button" id="fit">Fit</button>
-        <button type="button" id="zoomIn" aria-label="Larger cells">+</button>
-      </div>
-    </div>
-
-    <div class="grp" role="group" aria-labelledby="g-click">
-      <span class="gl" id="g-click">Clicking a cell</span>
-      <div class="seg">
-        <button type="button" id="clickInspect" aria-pressed="true">Selects it</button>
-        <button type="button" id="clickMark" aria-pressed="false">Marks it</button>
-      </div>
-      <label class="f" for="markColor">Mark color<input type="color" id="markColor"></label>
-      <button type="button" id="clearMarks">Clear marks</button>
-    </div>
-
-    <div class="grp" role="group" aria-labelledby="g-find">
-      <span class="gl" id="g-find">Find</span>
-      <label class="f" for="find">Number or date<input id="find" type="text" placeholder="1234 or 2026-03-15" autocomplete="off" spellcheck="false"></label>
-      <button type="button" class="primary" id="findBtn">Find</button>
-    </div>
+  <div class="msg" id="msg" role="status" hidden>
+    <span id="msgText"></span>
+    <button type="button" class="btn" id="msgDo" hidden></button>
+    <button type="button" class="btn icon shut" id="msgShut" aria-label="Close">×</button>
   </div>
 
-  <p class="msg" id="msg" role="status" aria-live="polite"></p>
-
-  <main class="work">
-    <div class="board-col">
-      <p class="hover" id="hover">Point at a cell to read it. Click to select it.</p>
+  <main>
+    <section class="stage" aria-label="Square">
+      <div class="cap">
+        <span id="range"></span>
+        <button type="button" class="btn quiet" id="rangeBtn" data-t="changeRange">Change range</button>
+        <div class="zoom">
+          <button type="button" class="btn icon" id="zoomOut" aria-label="Smaller cells">−</button>
+          <button type="button" class="btn" id="fit" data-t="fit">Fit</button>
+          <button type="button" class="btn icon" id="zoomIn" aria-label="Larger cells">+</button>
+        </div>
+      </div>
       <div class="wrap" id="wrap">
-        <div class="board" id="board">
-          <div class="grid" id="grid"></div>
+        <div class="board">
+          <div class="grid" id="grid" tabindex="0" role="group"></div>
           <svg class="overlay" id="overlay" aria-hidden="true"></svg>
         </div>
       </div>
-      <p class="legend">
-        <span><i class="sw cross"></i>Cardinal cross</span>
-        <span><i class="sw diag"></i>Diagonals (odd squares lower left)</span>
-        <span><i class="sw box sel"></i>Selected (pivot)</span>
-        <span><i class="sw box up"></i>Level above</span>
-        <span><i class="sw box down"></i>Level below</span>
-        <span><i class="sw box rise"></i>Uptrend</span>
-        <span><i class="sw box fall"></i>Downtrend</span>
-        <span><i class="sw box both"></i>On both trends</span>
-        <span id="lgPast" hidden><i class="sw box soft"></i>Pale: dates before the selected one</span>
-      </p>
-    </div>
+      <ul class="legend" id="legend"></ul>
+    </section>
 
-    <aside class="readout">
-      <section class="card" aria-labelledby="selEyebrow">
-        <p class="eyebrow" id="selEyebrow">Selected cell</p>
-        <p class="big" id="selMain"></p>
-        <p class="sub" id="selSub"></p>
-        <dl class="facts" id="facts"></dl>
-        <div class="trend" id="trendBox" hidden>
-          <p class="eyebrow">Trend</p>
-          <p class="note" id="trendNote"></p>
-          <dl class="facts" id="trendFacts"></dl>
+    <aside class="panel">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabNext" aria-controls="paneNext"></button>
+        <button type="button" role="tab" id="tabLevels" aria-controls="paneLevels" data-t="levels">Angle levels</button>
+        <button type="button" role="tab" id="tabSet" aria-controls="paneSet" data-t="settings">Settings</button>
+      </div>
+      <div class="body">
+        <div class="pane" id="paneNext" role="tabpanel" aria-labelledby="tabNext">
+          <div aria-live="polite">
+            <h2 id="selLabel"></h2>
+            <p class="big" id="selMain"></p>
+            <p class="sub" id="selSub"></p>
+          </div>
+          <div class="lists" id="lists"></div>
+          <div class="row" id="listActions">
+            <button type="button" class="btn" id="copyBtn"></button>
+            <button type="button" class="btn" id="furtherBtn"></button>
+          </div>
+          <div class="marks" id="marks"></div>
+          <details>
+            <summary data-t="moreCell">More about this cell</summary>
+            <dl class="facts" id="facts"></dl>
+          </details>
         </div>
-      </section>
 
-      <section class="card" aria-labelledby="lvTitle">
-        <div class="card-head">
-          <h2 id="lvTitle">Levels</h2>
-          <p class="eyebrow">Square-root rule</p>
+        <div class="pane" id="paneLevels" role="tabpanel" aria-labelledby="tabLevels" hidden>
+          <p class="note" id="lvIntro"></p>
+          <label class="field" id="fromField"><span data-t="fromPrice">From this price</span><input id="from" type="number" step="any" inputmode="decimal"></label>
+          <div class="two">
+            <label class="field"><span data-t="every">Every</span>
+              <select id="every"><option value="15">15°</option><option value="22.5">22.5°</option><option value="30">30°</option><option value="45">45°</option><option value="60">60°</option><option value="90">90°</option><option value="120">120°</option><option value="180">180°</option></select></label>
+            <label class="field"><span data-t="turns">Full turns</span>
+              <select id="turns"><option>1</option><option>2</option><option>3</option></select></label>
+          </div>
+          <table><thead id="lvHead"></thead><tbody id="lvBody"></tbody></table>
+          <label class="chk"><input type="checkbox" id="showLevels"><span data-t="boxLevels">Outline these on the square</span></label>
+          <label class="field" id="scaleField"><span data-t="scale">Price scale for the calculation</span>
+            <select id="scale"><option value="auto"></option><option value="-4">÷ 10,000</option><option value="-3">÷ 1,000</option><option value="-2">÷ 100</option><option value="-1">÷ 10</option><option value="0">× 1</option><option value="1">× 10</option><option value="2">× 100</option><option value="3">× 1,000</option><option value="4">× 10,000</option></select></label>
+          <p class="note" id="scaleNote"></p>
         </div>
-        <div class="lv-controls">
-          <label class="f" for="from"><span id="fromLabel">From price</span><input id="from" type="number" step="any" inputmode="decimal"></label>
-          <label class="f" for="scale" id="scaleField">Scale
-            <select id="scale">
-              <option value="auto">Auto</option>
-              <option value="-4">÷10,000</option>
-              <option value="-3">÷1,000</option>
-              <option value="-2">÷100</option>
-              <option value="-1">÷10</option>
-              <option value="0">×1</option>
-              <option value="1">×10</option>
-              <option value="2">×100</option>
-              <option value="3">×1,000</option>
-              <option value="4">×10,000</option>
-            </select>
-          </label>
-          <label class="f" for="every">Every
-            <select id="every">
-              <option value="15">15°</option>
-              <option value="22.5">22.5°</option>
-              <option value="30">30°</option>
-              <option value="45">45°</option>
-              <option value="60">60°</option>
-              <option value="90">90°</option>
-              <option value="120">120°</option>
-              <option value="180">180°</option>
-            </select>
-          </label>
-          <label class="f" for="turns">Turns
-            <select id="turns">
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-            </select>
-          </label>
+
+        <div class="pane" id="paneSet" role="tabpanel" aria-labelledby="tabSet" hidden>
+          <div class="set" id="setDate">
+            <h2 data-t="setDates">Dates on the square</h2>
+            <label class="field"><span data-t="centreDate">Centre of the square starts on</span><input type="date" id="startDate"></label>
+            <label class="field"><span data-t="eachCell">Each cell is</span>
+              <select id="unit"><option value="day"></option><option value="trading"></option><option value="week"></option><option value="month"></option><option value="year"></option></select></label>
+            <label class="field"><span data-t="until">Show dates until</span><input type="date" id="untilDate"></label>
+            <div class="chips" id="dateChips"></div>
+          </div>
+          <div class="set" id="setNum">
+            <h2 data-t="setPrices">Prices on the square</h2>
+            <div class="three">
+              <label class="field"><span data-t="from">From</span><input type="number" id="start" step="any" inputmode="decimal"></label>
+              <label class="field"><span data-t="to">To</span><input type="number" id="end" step="any" inputmode="decimal"></label>
+              <label class="field"><span data-t="step">Step</span><input type="number" id="step" step="any" min="0" inputmode="decimal"></label>
+            </div>
+            <div class="chips" id="numChips"></div>
+          </div>
+          <div class="set">
+            <h2 data-t="display">Display</h2>
+            <label class="chk" id="showNumsRow"><input type="checkbox" id="showNums"><span data-t="showNums">Day numbers under the dates (zoom in to see them)</span></label>
+            <label class="chk"><input type="checkbox" id="lines"><span data-t="lines">Cross and diagonal lines</span></label>
+            <label class="chk"><input type="checkbox" id="tangents"><span data-t="tangents">Diagonals through the selected cell</span></label>
+            <label class="chk"><input type="checkbox" id="showArrows"><span data-t="arrows">Arrows along the trends</span></label>
+            <label class="field"><span data-t="shade">Shade rings</span>
+              <select id="shade"><option value="0"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="5"></option></select></label>
+          </div>
+          <div class="set row">
+            <button type="button" class="btn" id="clearMarks" data-t="clearMarks">Clear all marks</button>
+            <button type="button" class="btn" id="reset" data-t="reset">Reset everything</button>
+          </div>
         </div>
-        <p class="note" id="scaleNote" hidden></p>
-        <div class="tbl-wrap">
-          <table class="lv">
-            <thead><tr><th scope="col">Angle</th><th scope="col"><i class="sw box up"></i> Above</th><th scope="col"><i class="sw box down"></i> Below</th></tr></thead>
-            <tbody id="lvBody"></tbody>
-          </table>
-        </div>
-        <p class="note" id="lvNote"></p>
-      </section>
+      </div>
     </aside>
   </main>
 </div>
+<div class="tip" id="tip" hidden></div>
+<dialog id="help" aria-labelledby="helpTitle">
+  <h2 id="helpTitle"></h2>
+  <ol id="helpSteps"></ol>
+  <p id="helpNote"></p>
+  <button type="button" class="btn solid" id="helpShut"></button>
+</dialog>
 
 <script id="gann-core">
 /* Square of Nine math. Mirrors gannsquare/spiral.py, levels.py and square.py; tests/test_web_parity.py checks they agree. */
@@ -609,486 +568,656 @@ var Gann = (function () {
   };
 })();
 </script>
-
 <script>
 (function () {
   "use strict";
-  var G = Gann;
+  var G = Gann, KEY = "gann-square-v1", SVGNS = "http://www.w3.org/2000/svg";
+  var MAX_CELLS = (2 * G.MAX_RINGS + 1) * (2 * G.MAX_RINGS + 1);
   function $(id) { return document.getElementById(id); }
-  var KEY = "gann-square-v1";
-  var SVGNS = "http://www.w3.org/2000/svg";
-  var UNIT_WORDS = { day: "calendar days", trading: "trading days", week: "weeks", month: "months", year: "years" };
-  var DEFAULTS = {
-    start: 1, end: 441, step: 1,
-    mode: "number", startDate: new Date().getFullYear() + "-01-01", unit: "day", showNums: true,
-    lines: true, tangents: false, shade: 3, fs: 0,
-    click: "inspect", markColor: "#8fd694", marks: {},
-    sel: 172, every: 45, turns: 1, scale: "auto", trend: "both", arrows: true, lvRings: true
+
+  /* ---------- words ---------- */
+  var MARKS = ["#b9a5f5", "#8cc8ff", "#ffb26b", "#ff9fcf", "#b8b8b0"];
+  var WORDS = {
+    en: {
+      title: "Square of Nine", lookAt: "Look at", dates: "Dates", prices: "Prices", today: "Today",
+      startDate: "Start from this date", startPrice: "Start from this price", showTrend: "Show trend",
+      up: "▲ Up", down: "▼ Down", both: "Both", off: "Off", help: "How to use",
+      changeRange: "Change range", fit: "Fit", nextDates: "Next dates", nextPrices: "Next prices",
+      levels: "Angle levels", settings: "Settings", moreCell: "More about this cell",
+      uptrend: "Uptrend", downtrend: "Downtrend", fromDate: "Watch these dates after", fromPriceIs: "Levels to watch from",
+      dayNo: function (n) { return "Day " + n; }, cellNo: function (n) { return "Cell " + n; },
+      above: "Above", below: "Below", nothing: "Nothing more on this square.",
+      off1: "Choose Up, Down or Both at the top to see what comes next.",
+      centre: "This is the centre of the square, so it has no trend lines. Pick another cell.",
+      later: { day: ["day later", "days later"], trading: ["trading day later", "trading days later"], week: ["week later", "weeks later"], month: ["month later", "months later"], year: ["year later", "years later"] },
+      passed: "passed", isToday: "today", copyDates: "Copy dates", copyPrices: "Copy prices", copied: "Copied", copyFail: "Copying was blocked here. Select the text instead.",
+      further: "Look further ahead", mark: "Mark this cell", noMark: "Remove", markName: "Mark colour",
+      ring: "Ring", angle: "Position", sqrtDeg: "Square-root angle", of: "of", cell: "Cell", markCol: "Mark",
+      fromPrice: "From this price", every: "Every", turns: "Full turns", boxLevels: "Outline these on the square", scale: "Price scale for the calculation", auto: "Automatic",
+      lvDates: function (d) { return "Dates found by turning around the square from " + d + ". One full turn adds 2 to the square root of the day number."; },
+      lvPrices: "Prices found by turning around the square. One full turn adds 2 to the square root of the price.",
+      turn: "Turn", date: "Date", wait: "From start",
+      scaled: function (x, p) { return "Calculated at " + x + " (" + p + "), then converted back."; },
+      setDates: "Dates on the square", centreDate: "Centre of the square starts on", eachCell: "Each cell is", until: "Show dates until",
+      units: { day: "1 day", trading: "1 trading day (Mon–Fri)", week: "1 week", month: "1 month", year: "1 year" },
+      years: function (n) { return n === 1 ? "1 year" : n + " years"; },
+      setPrices: "Prices on the square", from: "From", to: "To", step: "Step", display: "Display",
+      showNums: "Day numbers under the dates (zoom in to see them)", lines: "Cross and diagonal lines", tangents: "Diagonals through the selected cell", arrows: "Arrows along the trends",
+      shade: "Shade rings", shades: ["No shading", "Every 2nd ring", "Every 3rd ring", "Every 4th ring", "Every 5th ring"],
+      clearMarks: "Clear all marks", reset: "Reset everything",
+      kSel: "Selected", kUp: "Uptrend", kDown: "Downtrend", kBoth: "On both", kPast: "Earlier part of the line", kToday: "Today", kLv: "Angle level",
+      tUp: "On the uptrend", tDown: "On the downtrend", tBoth: "On both trends", tLv: "Angle level",
+      before: function (d) { return "The square starts on " + d + ", so earlier dates aren't on it."; }, startEarlier: function (d) { return "Start it on " + d; },
+      belowStart: function (p) { return "The square starts at " + p + ", so lower prices aren't on it."; }, startAt: function (p) { return "Start it at " + p; },
+      extended: function (d) { return "Made the square bigger. It now runs to " + d + "."; },
+      tooFar: "That is further than the largest square can show.", capped: function (d) { return "That range is too big for one square, so it stops at " + d + "."; },
+      badDate: "Pick a complete date.", badNum: "Type a number.", badStep: "Step must be more than 0.", badEnd: "The end must come after the start.",
+      gridLabel: "Square of Nine. Use the arrow keys to move the selected cell.",
+      helpTitle: "How to use the square",
+      helpSteps: ["Choose a date or price that mattered, such as a recent high or low. Type it at the top, or click it on the square.",
+        "Choose Up, Down or Both. The trend lines appear in solid red (up) and green (down).",
+        "Read the next dates or prices in the list. Click one to find it on the square.",
+        "Follow several turning points by giving their cells a colour. Double-clicking a cell marks it too."],
+      helpNote: "Traders treat these as dates and prices to watch, then wait for the market to react. There is no solid evidence that they predict it.",
+      gotIt: "Got it", close: "Close", prev: "Previous", next: "Next"
+    },
+    zh: {
+      title: "江恩四方图", lookAt: "查看", dates: "日期", prices: "价格", today: "今天",
+      startDate: "从这个日期开始", startPrice: "从这个价格开始", showTrend: "显示趋势",
+      up: "▲ 上升", down: "▼ 下降", both: "都看", off: "关闭", help: "使用说明",
+      changeRange: "修改范围", fit: "适合屏幕", nextDates: "接下来的日期", nextPrices: "接下来的价位",
+      levels: "角度位", settings: "设置", moreCell: "这个格子的详细信息",
+      uptrend: "上升趋势", downtrend: "下降趋势", fromDate: "这一天之后要留意的日期", fromPriceIs: "从这个价格要留意的价位",
+      dayNo: function (n) { return "第 " + n + " 天"; }, cellNo: function (n) { return "第 " + n + " 格"; },
+      above: "上方", below: "下方", nothing: "这张图上没有更多了。",
+      off1: "在上方选择上升、下降或都看，就能看到接下来的点位。",
+      centre: "这是方图的中心，没有趋势线。请选别的格子。",
+      later: { day: ["天后", "天后"], trading: ["个交易日后", "个交易日后"], week: ["周后", "周后"], month: ["个月后", "个月后"], year: ["年后", "年后"] },
+      passed: "已过", isToday: "今天", copyDates: "复制日期", copyPrices: "复制价位", copied: "已复制", copyFail: "这里不能自动复制，请手动选中文字。",
+      further: "再往后看", mark: "标记这个格子", noMark: "取消", markName: "标记颜色",
+      ring: "圈", angle: "位置", sqrtDeg: "平方根角度", of: "/", cell: "格子", markCol: "标记",
+      fromPrice: "从这个价格", every: "每隔", turns: "转几圈", boxLevels: "在方图上框出来", scale: "计算用的价格比例", auto: "自动",
+      lvDates: function (d) { return "从 " + d + " 起在方图上旋转得到的日期。每转一整圈，天数的平方根加 2。"; },
+      lvPrices: "在方图上旋转得到的价位。每转一整圈，价格的平方根加 2。",
+      turn: "角度", date: "日期", wait: "距起点",
+      scaled: function (x, p) { return "按 " + x + "（" + p + "）计算，再换算回来。"; },
+      setDates: "方图上的日期", centreDate: "中心从哪天开始", eachCell: "每格代表", until: "显示到哪天",
+      units: { day: "1 天", trading: "1 个交易日（周一至周五）", week: "1 周", month: "1 个月", year: "1 年" },
+      years: function (n) { return n + " 年"; },
+      setPrices: "方图上的价格", from: "从", to: "到", step: "每格增加", display: "显示",
+      showNums: "日期下面显示天数（放大后可见）", lines: "十字线和对角线", tangents: "穿过所选格子的对角线", arrows: "趋势方向箭头",
+      shade: "圈的底色", shades: ["不加底色", "每 2 圈", "每 3 圈", "每 4 圈", "每 5 圈"],
+      clearMarks: "清除所有标记", reset: "全部恢复默认",
+      kSel: "所选", kUp: "上升趋势", kDown: "下降趋势", kBoth: "两者都有", kPast: "趋势线上较早的部分", kToday: "今天", kLv: "角度位",
+      tUp: "在上升趋势上", tDown: "在下降趋势上", tBoth: "两种趋势都经过", tLv: "角度位",
+      before: function (d) { return "方图从 " + d + " 开始，更早的日期不在图上。"; }, startEarlier: function (d) { return "改为从 " + d + " 开始"; },
+      belowStart: function (p) { return "方图从 " + p + " 开始，更低的价格不在图上。"; }, startAt: function (p) { return "改为从 " + p + " 开始"; },
+      extended: function (d) { return "方图已扩大，现在到 " + d + "。"; },
+      tooFar: "超出了最大的方图能显示的范围。", capped: function (d) { return "范围太大，一张方图放不下，只显示到 " + d + "。"; },
+      badDate: "请选择完整的日期。", badNum: "请输入数字。", badStep: "每格增加的数必须大于 0。", badEnd: "结束必须在开始之后。",
+      gridLabel: "江恩四方图。用方向键移动所选格子。",
+      helpTitle: "怎么用这张方图",
+      helpSteps: ["选一个重要的日期或价格，比如最近的高点或低点。可以在上方输入，也可以直接点方图上的格子。",
+        "选择上升、下降或都看。趋势线会用实心红色（上升）和绿色（下降）显示。",
+        "在列表里看接下来的日期或价位。点一下就能在方图上找到它。",
+        "想同时留意几个转折点，可以给格子标上颜色。双击格子也能标记。"],
+      helpNote: "交易员把这些当作需要留意的日期和价位，等市场真的有反应再行动。目前没有可靠证据说明它们能预测市场。",
+      gotIt: "知道了", close: "关闭", prev: "上一个", next: "下一个"
+    }
   };
+  function t(k) {
+    var w = WORDS[S.lang][k];
+    return typeof w === "function" ? w.apply(null, [].slice.call(arguments, 1)) : w;
+  }
 
-  function readJSON(text) {
-    try { var v = JSON.parse(text); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; }
+  /* ---------- saved settings ----------
+     Same key as earlier versions, so their settings and marks still load. */
+  var now = new Date(), TODAY = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  function defaults() {
+    return {
+      lang: /^zh/i.test(navigator.language || "") ? "zh" : "en",
+      mode: "date", start: 1, end: 441, step: 1, sel: 172,
+      startDate: now.getFullYear() + "-01-01", unit: "day", dcells: 0, dsel: 0,
+      trend: "both", showNums: true, lines: true, tangents: false, showArrows: false, showLevels: false, shade: 3,
+      every: 45, turns: 1, scale: "auto", marks: {}, markColor: MARKS[0], cell: 0, tab: "Next"
+    };
   }
-  function loadState() {
-    var s = {}, k, saved = {};
-    for (k in DEFAULTS) s[k] = DEFAULTS[k];
-    try { saved = readJSON(window.localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
-    var init = readJSON(($("gann-init") || {}).textContent || "{}");
-    [saved, init].forEach(function (src) {
-      for (var key in src) if (key in DEFAULTS && typeof src[key] === typeof DEFAULTS[key]) s[key] = src[key];
-    });
-    if ("start" in init || "end" in init || "step" in init) s.fs = 0;
-    return s;
+  function readJSON(text) { try { var v = JSON.parse(text); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }
+  function merge(s, src) {
+    for (var k in src) if (k in s && src[k] !== null && typeof src[k] === typeof s[k]) s[k] = src[k];
+    /* Earlier versions sized date squares with the number range and shared one selection. */
+    if (src.mode === "date" && !("dcells" in src)) {
+      if ("end" in src && s.step > 0 && s.end >= s.start) s.dcells = Math.floor((s.end - s.start) / s.step + 1e-9) + 1;
+      if (typeof src.sel === "number") s.dsel = src.sel;
+    }
   }
-  var S = loadState();
-  function save() { try { window.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } }
+  var S = defaults(), Q = null, want = 0; /* want: the exact date behind a rounded week, month or year */
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } }
 
-  var Q = null; // the square currently on screen
-
-  function fmt(x, dec) {
-    return Number(x).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  /* ---------- formatting ---------- */
+  function fmt(x, dec) { return Number(x).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+  function price(x) { return fmt(x, Math.max(G.decimalsOf(+x.toFixed(6)), 0)); }
+  function cellPrice(n) { return fmt(+G.valueLabel(n, Q.start, Q.step, Q.dec), Q.dec); }
+  function dateText(ms, weekday) {
+    var o = { timeZone: "UTC", year: "numeric" };
+    if (S.unit !== "year") o.month = "short";
+    if (S.unit !== "year" && S.unit !== "month") { o.day = "numeric"; if (weekday) o.weekday = "short"; }
+    return new Intl.DateTimeFormat(S.lang === "zh" ? "zh-CN" : "en-US", o).format(ms);
   }
-  function fmtDeg(d) { return (Math.round(d * 10) / 10) + "°"; }
-  function say(text, isError) {
-    var el = $("msg");
-    el.textContent = text || "";
-    el.classList.toggle("err", !!isError);
-  }
+  function msAt(n) { return G.dateAt(Q.startMs, n, S.unit); }
+  function cellName(n, weekday) { return Q.date ? dateText(msAt(n), weekday) : cellPrice(n); }
+  function laterText(k) { var w = t("later")[S.unit]; return fmt(k, 0) + (S.lang === "zh" ? " " : " ") + w[k === 1 ? 0 : 1]; }
+  function node(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function textOn(hex) {
-    var r = parseInt(hex.substr(1, 2), 16), g = parseInt(hex.substr(3, 2), 16), b = parseInt(hex.substr(5, 2), 16);
-    return 0.299 * r + 0.587 * g + 0.114 * b < 150 ? "#ffffff" : "#18212b";
+    var v = parseInt(hex.slice(1), 16);
+    return 0.299 * (v >> 16) + 0.587 * (v >> 8 & 255) + 0.114 * (v & 255) < 140 ? "#ffffff" : "#141413";
   }
 
-  /* ---------- building the square ---------- */
-  function build(refit) {
-    var start = S.start, end = S.end, step = S.step;
-    if (!(isFinite(start) && isFinite(end) && isFinite(step))) return say("Enter numbers for Start, End and Step.", true);
-    if (step <= 0) return say("Step must be greater than 0.", true);
-    if (end < start) return say("End must be at least as large as Start.", true);
-    var dateMode = S.mode === "date", startMs = NaN;
-    if (dateMode) {
-      startMs = G.parseISO(S.startDate);
-      if (isNaN(startMs)) return say("Pick a centre date for the date labels.", true);
-    }
-    var sp = G.spanning(start, end, step), R = sp.rings, m = 2 * R + 1, cells = m * m;
-    var dec = Math.max(G.decimalsOf(start), G.decimalsOf(step));
-    Q = { start: start, step: step, R: R, m: m, cells: cells, dec: dec, date: dateMode, startMs: startMs, unit: S.unit, els: null, sel: null, lv: [], lvTag: {}, tr: [], trSet: {}, trPaths: {} };
+  var msgTimer;
+  function say(text, label, act) {
+    clearTimeout(msgTimer);
+    $("msg").hidden = !text;
+    $("msgText").textContent = text || "";
+    $("msgDo").hidden = !label;
+    $("msgDo").textContent = label || "";
+    $("msgDo").onclick = act ? function () { say(""); act(); } : null;
+    if (text && !label) msgTimer = setTimeout(function () { say(""); }, 7000);
+  }
 
-    var numChars = G.valueLabel(cells, start, step, dec).length;
-    var em = numChars * 0.6 + 0.6;
-    if (dateMode) {
-      var dateChars = S.unit === "month" ? 6 : S.unit === "year" ? 4 : 5;
-      var emDate = dateChars * 0.6 + 0.6;
-      em = S.showNums ? Math.max(emDate, numChars * 0.5 + 0.6, 2.6) : emDate;
-    }
-    Q.em = em;
+  /* ---------- the square ---------- */
+  function cellsUntil(startMs, ms, unit) {
+    var lo = 1, hi = MAX_CELLS;
+    while (lo < hi) { var mid = (lo + hi) >> 1; if (G.dateAt(startMs, mid, unit) < ms) lo = mid + 1; else hi = mid; }
+    return lo;
+  }
+  function addYears(ms, n) { return G.dateAt(ms, n + 1, "year"); }
+  function sel() { return S.mode === "date" ? S.dsel : S.sel; }
 
-    var html = [], order = new Array(cells), idx = 0;
-    for (var y = R; y >= -R; y--) {
-      for (var x = -R; x <= R; x++) {
-        var n = G.numberAt(x, y), k = G.ringOf(n);
-        order[idx++] = n;
-        var cls = n === 1 ? "c ctr" : (S.shade > 0 && k % S.shade === 0 ? "c band" : "c");
-        var label = G.valueLabel(n, start, step, dec);
-        if (dateMode) {
-          html.push('<div class="' + cls + '"><span class="d">' + G.shortDate(G.dateAt(startMs, n, S.unit), S.unit) + "</span>" +
-            (S.showNums ? '<span class="v">' + label + "</span>" : "") + "</div>");
-        } else {
-          html.push('<div class="' + cls + '">' + label + "</div>");
-        }
-      }
+  function build() {
+    var date = S.mode === "date", startMs = G.parseISO(S.startDate), sp, note = "";
+    if (date) {
+      if (isNaN(startMs)) { S.startDate = defaults().startDate; startMs = G.parseISO(S.startDate); }
+      if (!S.dcells) S.dcells = Math.max({ day: 361, trading: 361, week: 121, month: 121, year: 49 }[S.unit] || 361, startMs <= TODAY ? cellsUntil(startMs, addYears(TODAY, S.unit === "year" ? 20 : S.unit === "month" ? 5 : 1), S.unit) : 0);
+      sp = { rings: Math.min(G.ringsFor(S.dcells), G.MAX_RINGS), capped: S.dcells > MAX_CELLS };
+    } else {
+      sp = G.spanning(S.start, S.end, S.step);
     }
+    var R = sp.rings, m = 2 * R + 1, cells = m * m;
+    Q = { date: date, start: S.start, step: S.step, dec: Math.max(G.decimalsOf(S.start), G.decimalsOf(S.step)), startMs: startMs, R: R, m: m, cells: cells, els: [], sel: 0, lit: [], trend: {}, lv: {}, paths: {} };
+    if (date && !S.dsel) S.dsel = G.cellForDate(startMs, TODAY, S.unit, cells) || 10;
+    if (sel() < 1 || sel() > cells) S[date ? "dsel" : "sel"] = Math.min(cells, Math.max(1, sel()));
+
+    Q.today = date ? G.cellForDate(startMs, TODAY, S.unit, cells) : null;
+    var html = [], order = [], chars = 0;
+    for (var y = R; y >= -R; y--) for (var x = -R; x <= R; x++) {
+      var n = G.numberAt(x, y), k = G.ringOf(n);
+      var text = date ? G.shortDate(G.dateAt(startMs, n, S.unit), S.unit) : G.valueLabel(n, S.start, S.step, Q.dec);
+      chars = Math.max(chars, text.length);
+      order.push(n);
+      html.push('<div class="c' + (S.shade > 0 && k % S.shade === 0 ? " band" : "") + (n === Q.today ? " today" : "") + '">' + text + (date && S.showNums ? "<i>" + n + "</i>" : "") + "</div>");
+    }
+    Q.chars = chars;
     var grid = $("grid");
     grid.style.setProperty("--m", m);
     grid.innerHTML = html.join("");
-    Q.els = new Array(cells + 1);
-    var kids = grid.children;
-    for (var i = 0; i < kids.length; i++) { Q.els[order[i]] = kids[i]; kids[i]._n = order[i]; }
-
-    if (refit || !S.fs) fitFont(); else applySize();
-    for (var key in S.marks) { var mn = +key; if (mn >= 1 && mn <= cells) paintMark(mn, S.marks[key]); }
-
-    var last = cells;
-    var sum = fmt(start, dec) + " → " + fmt(start + (last - 1) * step, dec) + "  ·  " + R + " rings  ·  " + cells.toLocaleString("en-US") + " cells";
-    if (dateMode) sum += "  ·  " + G.longDate(startMs, S.unit) + " → " + G.longDate(G.dateAt(startMs, last, S.unit), S.unit) + " in " + UNIT_WORDS[S.unit];
-    $("summary").textContent = sum;
-    $("ringsOut").textContent = R + " rings";
-    say(sp.capped ? "This range needs more than " + G.MAX_RINGS + " rings, so the square stops at " + fmt(start + (last - 1) * step, dec) + ". Raise Step or lower End to fit the whole range." : "");
-
-    $("fromLabel").textContent = dateMode ? "From cell number" : "From price";
-    $("lgPast").hidden = !dateMode;
-    $("scaleField").hidden = dateMode;
-    select(S.sel >= 1 && S.sel <= cells ? S.sel : 1, { scroll: true });
+    for (var i = 0; i < order.length; i++) { Q.els[order[i]] = grid.children[i]; grid.children[i]._n = order[i]; }
+    for (var key in S.marks) if (Q.els[key]) paint(+key);
+    size();
+    if (sp.capped) say(t("capped", cellName(cells)));
+    labels();
+    select(sel(), true);
   }
 
-  function applySize() {
-    var px = Math.max(8, Math.round(Q.em * S.fs));
+  /* S.cell is the zoom the person chose in px; 0 means fit the square to the space. */
+  function size() {
+    var wrap = $("wrap"), px = S.cell;
+    var need = Q.chars * 0.48 + 0.45;
+    if (!px) {
+      var wide = matchMedia("(min-width: 1000px)").matches;
+      var room = Math.min(wrap.clientWidth, wide ? wrap.clientHeight : innerHeight * 0.78) - 4;
+      px = Math.min(56, Math.max(Math.ceil(need * 10.2), Math.floor((room - Q.m) / Q.m)));
+    }
     Q.px = px;
-    var grid = $("grid");
+    var grid = $("grid"), two = Q.date && S.showNums && px >= 32;
     grid.style.setProperty("--cell", px + "px");
-    grid.style.fontSize = S.fs + "px";
-    drawOverlay();
+    grid.style.fontSize = Math.min(px / need, px * (two ? 0.42 : 0.5), 20).toFixed(1) + "px";
+    grid.classList.toggle("tiny", !two);
+    overlay();
   }
-  function fitFont() {
-    var wrap = $("wrap");
-    var maxH = parseFloat(getComputedStyle(wrap).maxHeight) || Infinity;
-    /* Prefer the room left on screen below the controls, so the whole square shows at once. */
-    var below = window.innerHeight - (wrap.getBoundingClientRect().top + window.scrollY) - 48;
-    if (below > window.innerHeight * 0.45) maxH = Math.min(maxH, below);
-    var avail = Math.min(wrap.clientWidth, maxH) - 26;
-    var px = Math.floor((avail - (Q.m - 1)) / Q.m);
-    var fs = Math.round((px / Q.em) * 2) / 2;
-    S.fs = Math.max(10, Math.min(22, fs || 13));
-    applySize();
-  }
-  function zoom(delta) {
-    S.fs = Math.max(6, Math.min(28, S.fs + delta));
-    applySize();
-    if (Q.sel) scrollToCell(Q.sel);
-    save();
+  function zoom(f) {
+    S.cell = Math.round(Math.min(80, Math.max(12, Q.px * f)));
+    size(); reveal(Q.sel); save();
   }
 
-  function svgLine(svg, x1, y1, x2, y2, cls) {
+  function line(svg, a, b, cls) {
     var l = document.createElementNS(SVGNS, "line");
-    l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
-    l.setAttribute("class", cls);
-    svg.appendChild(l);
+    l.setAttribute("x1", a[0]); l.setAttribute("y1", a[1]); l.setAttribute("x2", b[0]); l.setAttribute("y2", b[1]);
+    l.setAttribute("class", cls); svg.appendChild(l);
   }
-  function gridToPx(c) {
-    var pitch = Q.px + 1;
-    return [(c[0] + Q.R) * pitch + Q.px / 2, (Q.R - c[1]) * pitch + Q.px / 2];
-  }
-  function cellCentre(n) { return gridToPx(G.coords(n)); }
-  function arrowDefs(svg) {
-    var defs = document.createElementNS(SVGNS, "defs");
-    ["up", "down"].forEach(function (d) {
-      var mk = document.createElementNS(SVGNS, "marker");
-      mk.setAttribute("id", "ah-" + d); mk.setAttribute("viewBox", "0 0 10 10");
-      mk.setAttribute("refX", "7"); mk.setAttribute("refY", "5");
-      mk.setAttribute("markerWidth", "5"); mk.setAttribute("markerHeight", "5"); mk.setAttribute("orient", "auto");
-      var tip = document.createElementNS(SVGNS, "path");
-      tip.setAttribute("d", "M0,0 L10,5 L0,10 z"); tip.setAttribute("class", "ah-" + d);
-      mk.appendChild(tip); defs.appendChild(mk);
-    });
-    svg.appendChild(defs);
-  }
-  function arrow(svg, a, b, d, off) {
-    var vx = b[0] - a[0], vy = b[1] - a[1], len = Math.sqrt(vx * vx + vy * vy);
-    if (len < 1) return;
-    var ox = -vy / len * off, oy = vx / len * off;
-    svgLine(svg, a[0] + ox, a[1] + oy, b[0] + ox, b[1] + oy, "ar-" + d);
-    svg.lastChild.setAttribute("marker-end", "url(#ah-" + d + ")");
-  }
-  function drawOverlay() {
-    var svg = $("overlay"), W = Q.m * Q.px + (Q.m - 1), h = W / 2;
+  function centre(n) { var c = G.coords(n), p = Q.px + 1; return [(c[0] + Q.R) * p + Q.px / 2, (Q.R - c[1]) * p + Q.px / 2]; }
+  function overlay() {
+    var svg = $("overlay"), W = Q.m * (Q.px + 1) - 1, h = W / 2;
     svg.setAttribute("width", W); svg.setAttribute("height", W);
-    svg.setAttribute("viewBox", "0 0 " + W + " " + W);
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    svg.textContent = "";
     if (S.lines) {
-      svgLine(svg, 0, 0, W, W, "ln-diag");
-      svgLine(svg, W, 0, 0, W, "ln-diag");
-      svgLine(svg, h, 0, h, W, "ln-cross");
-      svgLine(svg, 0, h, W, h, "ln-cross");
+      line(svg, [0, 0], [W, W], "d"); line(svg, [W, 0], [0, W], "d");
+      line(svg, [h, 0], [h, W], "x"); line(svg, [0, h], [W, h], "x");
     }
-    if (S.tangents && Q.sel) {
-      var p = cellCentre(Q.sel);
-      svgLine(svg, p[0] - W, p[1] - W, p[0] + W, p[1] + W, "ln-tan");
-      svgLine(svg, p[0] - W, p[1] + W, p[0] + W, p[1] - W, "ln-tan");
-    }
-    if (S.arrows && Q.sel && (Q.trPaths.up || Q.trPaths.down)) {
-      arrowDefs(svg);
-      ["up", "down"].forEach(function (d) {
-        var pth = Q.trPaths[d], off = (d === "up" ? 1 : -1) * Q.px * 0.36;
-        if (!pth) return;
-        if (pth.line1.length) arrow(svg, cellCentre(Q.sel), cellCentre(pth.line1[pth.line1.length - 1]), d, off);
-        if (pth.line2.length > 1) arrow(svg, cellCentre(pth.line2[0]), cellCentre(pth.line2[pth.line2.length - 1]), d, off);
-      });
-    }
+    if (!Q.sel) return;
+    var p = centre(Q.sel);
+    if (S.tangents) { line(svg, [p[0] - W, p[1] - W], [p[0] + W, p[1] + W], "t"); line(svg, [p[0] - W, p[1] + W], [p[0] + W, p[1] - W], "t"); }
+    if (S.showArrows) Object.keys(Q.paths).forEach(function (d) {
+      var q = Q.paths[d], off = (d === "up" ? 1 : -1) * Q.px * 0.38;
+      if (q.line1.length) arrow(svg, p, centre(q.line1[q.line1.length - 1]), off);
+      if (q.line2.length > 1) arrow(svg, centre(q.line2[0]), centre(q.line2[q.line2.length - 1]), off);
+    });
   }
-  function scrollToCell(n) {
+  function arrow(svg, a, b, off) {
+    var vx = b[0] - a[0], vy = b[1] - a[1], len = Math.hypot(vx, vy);
+    if (len < 1) return;
+    vx /= len; vy /= len;
+    a = [a[0] - vy * off, a[1] + vx * off]; b = [b[0] - vy * off, b[1] + vx * off];
+    line(svg, a, b, "a");
+    var tip = document.createElementNS(SVGNS, "path");
+    tip.setAttribute("d", "M" + (b[0] + vx * 6) + "," + (b[1] + vy * 6) + "L" + (b[0] - vx * 5 - vy * 5) + "," + (b[1] - vy * 5 + vx * 5) + "L" + (b[0] - vx * 5 + vy * 5) + "," + (b[1] - vy * 5 - vx * 5) + "z");
+    svg.appendChild(tip);
+  }
+  function reveal(n) {
     var el = Q.els[n], wrap = $("wrap");
     if (!el) return;
     var r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect();
-    wrap.scrollLeft += (r.left + r.width / 2) - (w.left + w.width / 2);
-    wrap.scrollTop += (r.top + r.height / 2) - (w.top + w.height / 2);
+    wrap.scrollLeft += r.left + r.width / 2 - w.left - w.width / 2;
+    wrap.scrollTop += r.top + r.height / 2 - w.top - w.height / 2;
   }
 
-  /* ---------- cells: describe, select, mark ---------- */
-  function onSquare(n) {
-    if (n === 1) return "centre";
-    var line = G.lineAt(n), b = G.between(n);
-    return fmtDeg(G.degree(n)) + " · " + (line ? "on " + line : "between " + b[0] + " and " + b[1]);
-  }
-  function describe(n) {
-    var parts = ["Cell " + n.toLocaleString("en-US"), "ring " + G.ringOf(n), onSquare(n)];
-    if (Q.date) parts.push(G.longDate(G.dateAt(Q.startMs, n, Q.unit), Q.unit));
-    parts.push(fmt(+G.valueLabel(n, Q.start, Q.step, Q.dec), Q.dec));
-    if (Q.lvTag[n]) parts.push("level " + Q.lvTag[n]);
-    if (Q.trSet[n]) {
-      parts.push({ up: "uptrend cell", down: "downtrend cell", both: "on both trends" }[Q.trSet[n]] +
-        (Q.date && n < Q.sel ? ", before the selected date" : ""));
-    }
-    return parts.join("  ·  ");
-  }
-
-  function select(n, opt) {
-    opt = opt || {};
-    if (Q.sel && Q.els[Q.sel]) Q.els[Q.sel].classList.remove("sel");
-    Q.sel = n; S.sel = n;
+  /* ---------- choosing a cell ---------- */
+  function select(n, show) {
+    if (Q.els[Q.sel]) Q.els[Q.sel].classList.remove("sel");
+    Q.sel = n; S[Q.date ? "dsel" : "sel"] = n; want = 0;
     Q.els[n].classList.add("sel");
-    $("from").value = Q.date ? String(n) : G.valueLabel(n, Q.start, Q.step, Q.dec);
-    renderCell(n);
-    renderLevels();
-    renderTrend();
-    drawOverlay();
-    if (opt.scroll) scrollToCell(n);
+    if (Q.date) $("pivotDate").value = G.iso(msAt(n)); else $("pivotNum").value = G.valueLabel(n, Q.start, Q.step, Q.dec);
+    $("from").value = Q.date ? n : G.valueLabel(n, Q.start, Q.step, Q.dec);
+    $("prev").disabled = n <= 1; $("next").disabled = n >= Q.cells;
+    renderTrend(); renderLevels(); renderCell(); overlay(); legend();
+    if (show) reveal(n);
     save();
   }
-
-  function renderCell(n) {
-    var value = +G.valueLabel(n, Q.start, Q.step, Q.dec);
-    var main = Q.date ? G.longDate(G.dateAt(Q.startMs, n, Q.unit), Q.unit) : fmt(value, Q.dec);
-    $("selMain").textContent = main;
-    $("selSub").textContent = Q.date ? "Number " + fmt(value, Q.dec) : "";
-    $("selSub").hidden = !Q.date;
-    var basis = Q.date ? n : value;
-    var rows = [
-      ["Cell", n.toLocaleString("en-US")],
-      ["Ring", G.ringOf(n) + " of " + Q.R],
-      ["On the square", onSquare(n)],
-      ["√ degree", basis > 0 ? fmtDeg(G.sqrtDegree(basis)) + " of " + (Q.date ? "cell " + n : fmt(value, Q.dec)) : "—"]
-    ];
-    var dl = $("facts");
-    dl.textContent = "";
-    rows.forEach(function (r) {
-      var dt = document.createElement("dt"), dd = document.createElement("dd");
-      dt.textContent = r[0]; dd.textContent = r[1];
-      dl.appendChild(dt); dl.appendChild(dd);
-    });
-  }
-
-  function clearLevelMarks() {
-    Q.lv.forEach(function (el) { el.classList.remove("lvu", "lvd"); });
-    Q.lv = []; Q.lvTag = {};
-  }
-  function tagLevel(n, cls, tag) {
-    if (!n || n > Q.cells || !Q.els[n]) return;
-    Q.els[n].classList.add(cls);
-    Q.lv.push(Q.els[n]);
-    Q.lvTag[n] = Q.lvTag[n] ? Q.lvTag[n] + ", " + tag : tag;
-  }
-  function levelCell(x) {
-    if (x === null) return null;
-    if (Q.date) { var c = Math.floor(x + 0.5); return c >= 1 ? c : null; }
-    return G.cellFor(x, Q.start, Q.step, Q.cells);
-  }
-  function levelText(x) {
-    if (x === null) return "—";
-    if (!Q.date) return fmt(x, Q.ldec);
-    var c = Math.floor(x + 0.5);
-    if (c < 1) return "—";
-    var ms = G.dateAt(Q.startMs, c, Q.unit);
-    var d = Q.unit === "month" || Q.unit === "year" ? G.longDate(ms, Q.unit) : G.iso(ms);
-    return d + "<small>cell " + c.toLocaleString("en-US") + "</small>";
-  }
-  function renderLevels() {
-    clearLevelMarks();
-    var body = $("lvBody"), note = $("scaleNote");
-    var p = parseFloat($("from").value);
-    if (!(p > 0)) {
-      body.innerHTML = '<tr><td colspan="3">Enter a number above 0.</td></tr>';
-      note.hidden = true;
-      return;
+  function peek(n, move) {
+    document.querySelectorAll(".c.peek").forEach(function (e) { e.classList.remove("peek"); });
+    if (!n) return;
+    Q.els[n].classList.add("peek");
+    if (move) {
+      reveal(n);
+      if (!matchMedia("(min-width: 1000px)").matches) $("wrap").scrollIntoView({ block: "center" });
     }
-    var e = Q.date ? 0 : (S.scale === "auto" ? G.autoExponent(p) : parseInt(S.scale, 10));
-    Q.ldec = Math.max(2, G.decimalsOf(p));
-    if (e !== 0) {
-      note.textContent = "Scaled " + (e > 0 ? "×" : "÷") + Math.pow(10, Math.abs(e)).toLocaleString("en-US") +
-        " for the rule (" + fmt(G.scale(p, e), Math.max(0, Q.ldec - e)) + "), then scaled back.";
-      note.hidden = false;
-    } else note.hidden = true;
-    var rows = G.levels(p, S.every, S.turns, e), out = [];
-    rows.forEach(function (r) {
-      var major = Math.abs(r.deg % 90) < 1e-9;
-      out.push("<tr" + (major ? ' class="major"' : "") + "><td>" + r.deg + "°</td>" +
-        '<td class="up">' + levelText(r.up) + '</td><td class="down">' + levelText(r.down) + "</td></tr>");
-      tagLevel(levelCell(r.up), "lvu", "+" + r.deg + "°");
-      tagLevel(levelCell(r.down), "lvd", "−" + r.deg + "°");
-    });
-    body.innerHTML = out.join("");
-    $("lvNote").textContent = Q.date
-      ? "Above = (√n + angle/180)² counted in " + UNIT_WORDS[Q.unit] + " from the centre date, where n is the cell number. Rings on the square mark the levels that fall inside it."
-      : "Above = (√P + angle/180)², below = (√P − angle/180)². Rings on the square mark the levels that fall inside it.";
+  }
+  function pickDate(value) {
+    var ms = G.parseISO(value);
+    if (isNaN(ms)) return say(t("badDate"));
+    if (ms < Q.startMs) {
+      var early = new Date(ms).getUTCFullYear() + "-01-01";
+      return say(t("before", dateText(Q.startMs)), t("startEarlier", dateText(G.parseISO(early))), function () {
+        var last = msAt(Q.cells);
+        S.startDate = early; S.dcells = cellsUntil(G.parseISO(early), last, S.unit);
+        S.dsel = G.cellForDate(G.parseISO(early), ms, S.unit, MAX_CELLS) || 1;
+        build(); save();
+      });
+    }
+    var n = G.cellForDate(Q.startMs, ms, S.unit, Q.cells);
+    if (n === null) {
+      if (ms > msAt(Q.cells) && ms > G.dateAt(Q.startMs, MAX_CELLS, S.unit)) return say(t("tooFar"));
+      S.dcells = cellsUntil(Q.startMs, addYears(ms, 1), S.unit);
+      S.dsel = cellsUntil(Q.startMs, ms, S.unit);
+      build(); say(t("extended", cellName(Q.cells))); return save();
+    }
+    say(""); select(n, true);
+  }
+  function pickNumber(value) {
+    var v = parseFloat(value);
+    if (!isFinite(v)) return say(t("badNum"));
+    var n = G.cellFor(v, Q.start, Q.step, MAX_CELLS);
+    if (n === null && v < Q.start) {
+      var low = v >= 1 ? 1 : v;
+      return say(t("belowStart", price(Q.start)), t("startAt", price(low)), function () { S.start = low; S.sel = G.cellFor(v, low, S.step, MAX_CELLS) || 1; build(); save(); });
+    }
+    if (n === null) return say(t("tooFar"));
+    if (n > Q.cells) {
+      S.sel = n; S.end = +G.valueLabel(Math.min(MAX_CELLS, n + 8 * G.ringOf(n)), Q.start, Q.step, Q.dec);
+      build(); say(t("extended", cellName(Q.cells))); return save();
+    }
+    say(""); select(n, true);
   }
 
-  function cellText(n) {
-    if (!Q.date) return fmt(+G.valueLabel(n, Q.start, Q.step, Q.dec), Q.dec);
-    var ms = G.dateAt(Q.startMs, n, Q.unit);
-    return Q.unit === "month" || Q.unit === "year" ? G.longDate(ms, Q.unit) : G.iso(ms);
-  }
-  var TREND_CLASS = { up: "tru", down: "trd", both: "trb" };
+  /* ---------- trends ---------- */
   function renderTrend() {
-    Q.tr.forEach(function (el) { el.classList.remove("tru", "trd", "trb", "past"); });
-    Q.tr = []; Q.trSet = {}; Q.trPaths = {};
-    ["Off", "Up", "Down", "Both"].forEach(function (w) {
-      $("trend" + w).setAttribute("aria-pressed", String(S.trend === w.toLowerCase()));
-    });
-    var box = $("trendBox"), note = $("trendNote"), facts = $("trendFacts");
-    facts.textContent = "";
-    if (S.trend === "off" || !Q.sel) { box.hidden = true; return; }
-    box.hidden = false;
-    if (Q.sel === 1) { note.textContent = "The centre cell has no trend. Pick another cell."; return; }
-    /* Dates: the lines run to the edge of the square uncut, so the dates after the
-       pivot show; the earlier part of each line is drawn pale. */
-    var dirs = S.trend === "both" ? ["up", "down"] : [S.trend], sets = {}, shared = 0;
+    Q.lit.forEach(function (el) { el.classList.remove("tru", "trd", "trb", "past"); });
+    Q.lit = []; Q.trend = {}; Q.paths = {};
+    var dirs = S.trend === "off" ? [] : S.trend === "both" ? ["up", "down"] : [S.trend], sets = {};
     dirs.forEach(function (d) {
-      Q.trPaths[d] = G.trendPaths(Q.sel, Q.R, d, Q.date);
+      /* On dates the lines run to the edge, so the dates after the chosen one show. */
+      Q.paths[d] = G.trendPaths(Q.sel, Q.R, d, Q.date);
       sets[d] = G.trendCells(Q.sel, Q.R, d, Q.date);
-      sets[d].forEach(function (n) { Q.trSet[n] = Q.trSet[n] && Q.trSet[n] !== d ? "both" : d; });
+      sets[d].forEach(function (n) { Q.trend[n] = Q.trend[n] ? "both" : d; });
     });
-    for (var key in Q.trSet) {
-      var n = +key, el = Q.els[n];
-      if (!el) continue;
-      el.classList.add(TREND_CLASS[Q.trSet[key]]);
-      if (Q.date && n < Q.sel) el.classList.add("past");
-      Q.tr.push(el);
-      if (Q.trSet[key] === "both") shared++;
+    for (var key in Q.trend) {
+      var el = Q.els[key];
+      el.classList.add({ up: "tru", down: "trd", both: "trb" }[Q.trend[key]]);
+      if (Q.date && +key < Q.sel) el.classList.add("past");
+      Q.lit.push(el);
     }
-    var after = function (n) { return n > Q.sel; }, before = function (n) { return n < Q.sel; };
-    var parts = [];
-    if (sets.up) parts.push("uptrend " + sets.up.length + " cells in red");
-    if (sets.down) parts.push("downtrend " + sets.down.length + " cells in green");
-    note.textContent = "From " + (Q.date ? G.longDate(G.dateAt(Q.startMs, Q.sel, Q.unit), Q.unit) : "cell " + Q.sel.toLocaleString("en-US")) +
-      ": " + parts.join(", ") + (shared ? ", " + shared + " on both (half red, half green)" : "") + "." +
-      (Q.date ? " Solid cells are dates after it; the pale part of each line is earlier." : "");
-    var list = function (ns) { return ns.length ? ns.map(cellText).join("  \u00b7  ") : "\u2014"; };
-    var rows = [];
+    Q.sets = sets;
+
+    var lists = $("lists"), some = false;
+    lists.textContent = "";
+    if (!dirs.length || Q.sel === 1) lists.append(node("p", "none", Q.sel === 1 ? t("centre") : t("off1")));
+    else dirs.forEach(function (d) {
+      var box = node("section", d === "up" ? "u" : "n");
+      box.append(node("h3", "", t(d === "up" ? "uptrend" : "downtrend")));
+      var after = sets[d].filter(function (n) { return n > Q.sel; });
+      var before = sets[d].filter(function (n) { return n < Q.sel; }).reverse();
+      if (Q.date) box.append(rows(after, 8));
+      else {
+        if (d === "up") { box.append(node("h4", "", t("above"))); box.append(rows(after, 5)); }
+        box.append(node("h4", "", t("below"))); box.append(rows(before, 5));
+      }
+      some = true;
+      lists.append(box);
+    });
+    $("listActions").hidden = !some;
+    $("furtherBtn").hidden = !Q.date || Q.R >= G.MAX_RINGS;
+    ["Up", "Down", "Both", "Off"].forEach(function (w) { $("trend" + w).setAttribute("aria-pressed", String(S.trend === w.toLowerCase())); });
+  }
+  function rows(ns, max) {
+    if (!ns.length) return node("p", "none", t("nothing"));
+    var ul = node("ul"), first = -1, from = 0;
     if (Q.date) {
-      if (sets.up) rows.push(["\u25b2 Next dates", sets.up.filter(after).slice(0, 5)]);
-      if (sets.down) rows.push(["\u25bc Next dates", sets.down.filter(after).slice(0, 5)]);
-    } else {
-      if (sets.up) {
-        rows.push(["\u25b2 Next above", sets.up.filter(after).slice(0, 5)]);
-        rows.push(["\u25b2 Next below", sets.up.filter(before).reverse().slice(0, 5)]);
-      }
-      if (sets.down) rows.push(["\u25bc Next below", sets.down.filter(before).reverse().slice(0, 5)]);
+      /* Point out the first date still to come, and keep it in view. */
+      ns.some(function (n, i) { if (msAt(n) >= TODAY) { first = i; return true; } return false; });
+      if (first > 1) from = Math.min(first - 1, Math.max(0, ns.length - max));
     }
-    rows.forEach(function (r) {
-      var dt = document.createElement("dt"), dd = document.createElement("dd");
-      dt.textContent = r[0]; dd.textContent = list(r[1]);
-      facts.appendChild(dt); facts.appendChild(dd);
+    ns.slice(from, from + max).forEach(function (n, i) {
+      var b = node("button", "hit"), gone = Q.date && msAt(n) < TODAY, diff = (n - Q.sel) * Q.step;
+      b.type = "button";
+      if (gone) b.classList.add("gone");
+      if (Q.date && from + i === first) b.classList.add("next");
+      b.append(node("b", "", cellName(n, true)));
+      if (Q.date) b.append(node("small", "", laterText(n - Q.sel) + (gone ? ", " + t("passed") : msAt(n) === TODAY ? ", " + t("isToday") : "")));
+      else {
+        var base = Q.start + (Q.sel - 1) * Q.step;
+        b.append(node("small", "", (diff > 0 ? "+" : "−") + fmt(Math.abs(diff), Q.dec) + (base > 0 ? "  (" + (diff > 0 ? "+" : "−") + fmt(Math.abs(diff) / base * 100, 1) + "%)" : "")));
+      }
+      if (Q.trend[n] === "both") { var k = node("span", "k both"); k.title = t("tBoth"); b.append(k); }
+      b.addEventListener("click", function () { peek(n, true); });
+      b.addEventListener("mouseenter", function () { peek(n); });
+      b.addEventListener("mouseleave", function () { peek(0); });
+      var li = node("li"); li.append(b); ul.append(li);
     });
+    return ul;
   }
 
-  function paintMark(n, color) {
-    var el = Q.els[n];
-    if (!el) return;
-    el.style.backgroundColor = color;
-    el.style.color = textOn(color);
-  }
-  function toggleMark(n) {
-    if (S.marks[n]) {
-      delete S.marks[n];
-      Q.els[n].style.backgroundColor = "";
-      Q.els[n].style.color = "";
-    } else {
-      S.marks[n] = S.markColor;
-      paintMark(n, S.markColor);
-    }
-    save();
+  function renderCell() {
+    var n = Q.sel;
+    $("selLabel").textContent = t(Q.date ? "fromDate" : "fromPriceIs");
+    $("selMain").textContent = cellName(n, true);
+    $("selSub").textContent = Q.date ? (S.unit === "day" ? t("dayNo", fmt(n, 0)) : t("cellNo", fmt(n, 0))) : "";
+    $("selSub").hidden = !Q.date;
+    var v = Q.date ? n : Q.start + (n - 1) * Q.step, ln = G.lineAt(n), deg = function (d) { return Math.round(d * 10) / 10 + "°"; };
+    var facts = [[t("cell"), fmt(n, 0)], [t("ring"), G.ringOf(n) + " " + t("of") + " " + Q.R], [t("angle"), deg(G.degree(n)) + (ln && n > 1 ? " · " + (S.lang === "zh" ? ln.replace(/^\w+/, function (d) { return { N: "北", S: "南", E: "东", W: "西", NE: "东北", NW: "西北", SE: "东南", SW: "西南" }[d]; }).replace(" cross", "十字线").replace(" diagonal", "对角线") : ln) : "")]];
+    if (v > 0) facts.push([t("sqrtDeg"), deg(G.sqrtDegree(v))]);
+    $("facts").textContent = "";
+    facts.forEach(function (f) { $("facts").append(node("dt", "", f[0]), node("dd", "", f[1])); });
+    renderMarks();
   }
 
-  function find() {
-    var q = $("find").value.trim(), n;
-    if (!q) return;
-    if (/^\d{4}[-\/]\d{1,2}[-\/]\d{1,2}$/.test(q)) {
-      if (!Q.date) return say("Switch “Cells show” to Dates to find a date.", true);
-      var ms = G.parseISO(q);
-      if (isNaN(ms)) return say(q + " is not a real date.", true);
-      n = G.cellForDate(Q.startMs, ms, Q.unit, Q.cells);
-      if (n === null) return say(q + " is outside this square (" + G.iso(Q.startMs) + " to " + G.iso(G.dateAt(Q.startMs, Q.cells, Q.unit)) + ").", true);
-    } else {
-      var v = parseFloat(q.replace(/,/g, ""));
-      if (!isFinite(v)) return say("Type a number such as 1234 or a date such as 2026-03-15.", true);
-      n = G.cellFor(v, Q.start, Q.step, Q.cells);
-      if (n === null) {
-        return say(fmt(v, G.decimalsOf(v)) + " is outside this square (" + fmt(Q.start, Q.dec) + " to " +
-          fmt(Q.start + (Q.cells - 1) * Q.step, Q.dec) + "). Change Start or End to include it.", true);
+  /* ---------- marks ---------- */
+  function paint(n) {
+    var el = Q.els[n], c = S.marks[n];
+    if (el) { el.style.background = c || ""; el.style.color = c ? textOn(c) : ""; }
+  }
+  function mark(n, c) {
+    if (c) { S.marks[n] = c; S.markColor = c; } else delete S.marks[n];
+    paint(n); renderMarks(); save();
+  }
+  function renderMarks() {
+    var box = $("marks"), cur = S.marks[Q.sel];
+    box.textContent = "";
+    box.append(node("span", "", t("mark")));
+    MARKS.concat(cur && MARKS.indexOf(cur) < 0 ? [cur] : []).forEach(function (c, i) {
+      var b = node("button"); b.type = "button"; b.style.setProperty("--mk", c);
+      b.setAttribute("aria-label", t("markName") + " " + (i + 1)); b.setAttribute("aria-pressed", String(cur === c));
+      b.addEventListener("click", function () { mark(Q.sel, cur === c ? null : c); });
+      box.append(b);
+    });
+    if (cur) { var off = node("button", "off", t("noMark")); off.type = "button"; off.addEventListener("click", function () { mark(Q.sel, null); }); box.append(off); }
+  }
+
+  /* ---------- angle levels ---------- */
+  function renderLevels() {
+    for (var k in Q.lv) Q.els[k].classList.remove("lv");
+    Q.lv = {};
+    var p = parseFloat($("from").value), body = $("lvBody"), head = $("lvHead");
+    body.textContent = ""; head.textContent = ""; $("scaleNote").textContent = "";
+    var tr = node("tr");
+    (Q.date ? [t("turn"), t("date"), t("wait")] : [t("turn"), t("above"), t("below")]).forEach(function (h) { var th = node("th", "", h); th.scope = "col"; tr.append(th); });
+    head.append(tr);
+    $("lvIntro").textContent = Q.date ? t("lvDates", cellName(Q.sel)) : t("lvPrices");
+    if (!(p > 0)) return;
+    var e = Q.date ? 0 : S.scale === "auto" ? G.autoExponent(p) : parseInt(S.scale, 10), dec = Math.max(2, G.decimalsOf(p));
+    if (e) $("scaleNote").textContent = t("scaled", (e > 0 ? "× " : "÷ ") + fmt(Math.pow(10, Math.abs(e)), 0), price(G.scale(p, e)));
+    G.levels(p, S.every, S.turns, e).forEach(function (r) {
+      var row = node("tr", r.deg % 90 ? "" : "q"), tags;
+      row.append(node("td", "", r.deg + "°"));
+      if (Q.date) {
+        /* Time only runs forward, so dates list only what comes after. */
+        var c = Math.floor(r.up + 0.5);
+        row.append(node("td", "", dateText(msAt(c))), node("td", "", laterText(c - p)));
+        tags = [c];
+      } else {
+        row.append(node("td", "upt", fmt(r.up, dec)), node("td", "dnt", r.down === null ? "—" : fmt(r.down, dec)));
+        tags = [G.cellFor(r.up, Q.start, Q.step, Q.cells), r.down === null ? null : G.cellFor(r.down, Q.start, Q.step, Q.cells)];
       }
-    }
-    say("");
-    select(n, { scroll: true });
+      tags.forEach(function (n, i) { if (n && Q.els[n]) Q.lv[n] = (i ? "−" : "+") + r.deg + "°"; });
+      body.append(row);
+    });
+    if (S.showLevels) for (var n in Q.lv) Q.els[n].classList.add("lv");
+  }
+
+  /* ---------- text around the square ---------- */
+  function legend() {
+    var ks = [["sel", "kSel"]], ul = $("legend");
+    if (S.trend === "up" || S.trend === "both") ks.push(["up", "kUp"]);
+    if (S.trend === "down" || S.trend === "both") ks.push(["down", "kDown"]);
+    if (S.trend === "both") ks.push(["both", "kBoth"]);
+    if (Q.date && S.trend !== "off") ks.push(["past", "kPast"]);
+    if (Q.today) ks.push(["today", "kToday"]);
+    if (S.showLevels) ks.push(["lv", "kLv"]);
+    ul.textContent = "";
+    ks.forEach(function (k) { var li = node("li"); li.append(node("span", "k " + k[0]), node("span", "", t(k[1]))); ul.append(li); });
+  }
+  function labels() {
+    document.documentElement.lang = S.lang === "zh" ? "zh-CN" : "en";
+    document.querySelectorAll("[data-t]").forEach(function (e) { e.textContent = t(e.dataset.t); });
+    var d = S.mode === "date";
+    $("modeDate").setAttribute("aria-pressed", String(d)); $("modeNumber").setAttribute("aria-pressed", String(!d));
+    $("pivotLabel").textContent = t(d ? "startDate" : "startPrice");
+    $("pivotDate").hidden = !d; $("todayBtn").hidden = !d; $("pivotNum").hidden = d;
+    $("trendUp").textContent = t("up"); $("trendDown").textContent = t("down"); $("trendBoth").textContent = t("both"); $("trendOff").textContent = t("off");
+    $("langBtn").textContent = S.lang === "zh" ? "English" : "中文"; $("langBtn").lang = S.lang === "zh" ? "en" : "zh";
+    $("prev").setAttribute("aria-label", t("prev")); $("next").setAttribute("aria-label", t("next")); $("msgShut").setAttribute("aria-label", t("close"));
+    $("grid").setAttribute("aria-label", t("gridLabel"));
+    $("range").textContent = cellName(1) + " – " + cellName(Q.cells);
+    $("tabNext").textContent = t(d ? "nextDates" : "nextPrices");
+    $("copyBtn").textContent = t(d ? "copyDates" : "copyPrices"); $("furtherBtn").textContent = t("further");
+    $("fromField").hidden = d; $("scaleField").hidden = d; $("scale").options[0].textContent = t("auto");
+    $("setDate").hidden = !d; $("setNum").hidden = d; $("showNumsRow").hidden = !d;
+    [].forEach.call($("unit").options, function (o) { o.textContent = t("units")[o.value]; });
+    [].forEach.call($("shade").options, function (o, i) { o.textContent = t("shades")[i]; });
+    $("startDate").value = S.startDate; $("unit").value = S.unit;
+    if (d) $("untilDate").value = G.iso(msAt(Q.cells));
+    ["start", "end", "step"].forEach(function (k) { $(k).value = S[k]; });
+    ["showNums", "lines", "tangents", "showArrows", "showLevels"].forEach(function (k) { $(k).checked = S[k]; });
+    ["every", "turns", "scale", "shade"].forEach(function (k) { $(k).value = String(S[k]); });
+    var many = S.unit === "year" ? [20, 50, 100] : S.unit === "month" ? [5, 10, 20] : [1, 2, 3, 5];
+    chips("dateChips", many.map(function (y) { return [t("years", y), function () { S.dcells = cellsUntil(Q.startMs, addYears(Q.startMs, y), S.unit); }]; }));
+    chips("numChips", [[1, 441], [1, 1000], [100, 5000]].map(function (r) { return [fmt(r[0], 0) + " – " + fmt(r[1], 0), function () { S.start = r[0]; S.end = r[1]; S.step = 1; }]; }));
+    $("helpTitle").textContent = t("helpTitle"); $("helpNote").textContent = t("helpNote"); $("helpShut").textContent = t("gotIt");
+    $("helpSteps").textContent = ""; t("helpSteps").forEach(function (x) { $("helpSteps").append(node("li", "", x)); });
+    tab(S.tab);
+  }
+  function chips(id, list) {
+    $(id).textContent = "";
+    list.forEach(function (c) { var b = node("button", "btn", c[0]); b.type = "button"; b.addEventListener("click", function () { say(""); c[1](); build(); save(); }); $(id).append(b); });
+  }
+  function tab(name) {
+    S.tab = name;
+    ["Next", "Levels", "Set"].forEach(function (w) {
+      $("tab" + w).setAttribute("aria-selected", String(w === name)); $("tab" + w).tabIndex = w === name ? 0 : -1; $("pane" + w).hidden = w !== name;
+    });
   }
 
   /* ---------- wiring ---------- */
-  function syncControls() {
-    $("start").value = S.start; $("end").value = S.end; $("step").value = S.step;
-    $("startDate").value = S.startDate; $("unit").value = S.unit; $("showNums").checked = S.showNums;
-    $("lines").checked = S.lines; $("tangents").checked = S.tangents; $("shade").value = String(S.shade);
-    $("arrows").checked = S.arrows; $("lvRings").checked = S.lvRings;
-    $("grid").classList.toggle("nolv", !S.lvRings);
-    $("markColor").value = S.markColor; $("scale").value = S.scale;
-    $("every").value = String(S.every); $("turns").value = String(S.turns);
-    $("modeNumber").setAttribute("aria-pressed", String(S.mode !== "date"));
-    $("modeDate").setAttribute("aria-pressed", String(S.mode === "date"));
-    $("dateOpts").hidden = S.mode !== "date";
-    $("clickInspect").setAttribute("aria-pressed", String(S.click !== "mark"));
-    $("clickMark").setAttribute("aria-pressed", String(S.click === "mark"));
-  }
-  function onNum(id) {
-    $(id).addEventListener("change", function () { S[id] = parseFloat(this.value); build(true); save(); });
-  }
-  onNum("start"); onNum("end"); onNum("step");
-  function setMode(mode) { S.mode = mode; syncControls(); build(true); save(); }
-  $("modeNumber").addEventListener("click", function () { setMode("number"); });
-  $("modeDate").addEventListener("click", function () { setMode("date"); });
-  $("startDate").addEventListener("change", function () { S.startDate = this.value; build(false); save(); });
-  $("unit").addEventListener("change", function () { S.unit = this.value; build(true); save(); });
-  $("showNums").addEventListener("change", function () { S.showNums = this.checked; build(true); save(); });
-  $("lines").addEventListener("change", function () { S.lines = this.checked; drawOverlay(); save(); });
-  $("tangents").addEventListener("change", function () { S.tangents = this.checked; drawOverlay(); save(); });
-  $("shade").addEventListener("change", function () { S.shade = parseInt(this.value, 10); build(false); save(); });
-  $("zoomIn").addEventListener("click", function () { zoom(1); });
-  $("zoomOut").addEventListener("click", function () { zoom(-1); });
-  $("fit").addEventListener("click", function () { fitFont(); if (Q.sel) scrollToCell(Q.sel); save(); });
-  function setClick(mode) { S.click = mode; syncControls(); save(); }
-  $("clickInspect").addEventListener("click", function () { setClick("inspect"); });
-  $("clickMark").addEventListener("click", function () { setClick("mark"); });
-  $("markColor").addEventListener("input", function () { S.markColor = this.value; save(); });
-  $("clearMarks").addEventListener("click", function () {
-    for (var key in S.marks) { var el = Q.els[+key]; if (el) { el.style.backgroundColor = ""; el.style.color = ""; } }
-    S.marks = {}; save();
+  function on(id, ev, fn) { $(id).addEventListener(ev, fn); }
+  function redo(k, get) { return function () { S[k] = get ? get(this) : this.value; build(); save(); }; }
+  on("modeDate", "click", function () { S.mode = "date"; say(""); build(); save(); });
+  on("modeNumber", "click", function () { S.mode = "number"; say(""); build(); save(); });
+  on("pivotDate", "change", function () { pickDate(this.value); });
+  on("pivotNum", "change", function () { pickNumber(this.value); });
+  on("prev", "click", function () { select(Q.sel - 1, true); });
+  on("next", "click", function () { select(Q.sel + 1, true); });
+  on("todayBtn", "click", function () { pickDate(G.iso(TODAY)); });
+  ["Up", "Down", "Both", "Off"].forEach(function (w) {
+    on("trend" + w, "click", function () { S.trend = w.toLowerCase(); renderTrend(); overlay(); legend(); tab("Next"); save(); });
   });
-  function setTrend(t) { S.trend = t; renderTrend(); drawOverlay(); save(); }
-  $("trendOff").addEventListener("click", function () { setTrend("off"); });
-  $("trendUp").addEventListener("click", function () { setTrend("up"); });
-  $("trendDown").addEventListener("click", function () { setTrend("down"); });
-  $("trendBoth").addEventListener("click", function () { setTrend("both"); });
-  $("arrows").addEventListener("change", function () { S.arrows = this.checked; drawOverlay(); save(); });
-  $("lvRings").addEventListener("change", function () { S.lvRings = this.checked; syncControls(); save(); });
-  $("findBtn").addEventListener("click", find);
-  $("find").addEventListener("keydown", function (e) { if (e.key === "Enter") find(); });
-  $("from").addEventListener("input", renderLevels);
-  $("scale").addEventListener("change", function () { S.scale = this.value; renderLevels(); save(); });
-  $("every").addEventListener("change", function () { S.every = parseFloat(this.value); renderLevels(); save(); });
-  $("turns").addEventListener("change", function () { S.turns = parseInt(this.value, 10); renderLevels(); save(); });
-
-  var grid = $("grid");
-  grid.addEventListener("mouseover", function (e) {
-    var el = e.target.closest ? e.target.closest(".c") : null;
-    if (el && el._n) $("hover").textContent = describe(el._n);
+  on("langBtn", "click", function () { S.lang = S.lang === "zh" ? "en" : "zh"; say(""); labels(); select(Q.sel); });
+  on("helpBtn", "click", function () { $("help").showModal(); });
+  on("helpShut", "click", function () { $("help").close(); });
+  on("help", "click", function (e) { if (e.target === this) this.close(); });
+  on("msgShut", "click", function () { say(""); });
+  ["Next", "Levels", "Set"].forEach(function (w, i, all) {
+    on("tab" + w, "click", function () { tab(w); save(); });
+    on("tab" + w, "keydown", function (e) {
+      var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? 2 : 0;
+      if (d) { tab(all[(i + d) % 3]); $("tab" + all[(i + d) % 3]).focus(); save(); }
+    });
   });
-  grid.addEventListener("click", function (e) {
-    var el = e.target.closest ? e.target.closest(".c") : null;
-    if (!el || !el._n) return;
-    if (S.click === "mark") toggleMark(el._n);
-    else select(el._n);
+  on("rangeBtn", "click", function () { tab("Set"); $("paneSet").scrollIntoView({ block: "nearest" }); $(Q.date ? "startDate" : "start").focus(); });
+  on("zoomIn", "click", function () { zoom(1.2); });
+  on("zoomOut", "click", function () { zoom(1 / 1.2); });
+  on("fit", "click", function () { S.cell = 0; size(); reveal(Q.sel); save(); });
+  on("furtherBtn", "click", function () {
+    S.dcells = cellsUntil(Q.startMs, addYears(msAt(Q.cells), S.unit === "year" ? 20 : S.unit === "month" ? 5 : 1), S.unit);
+    build(); say(t("extended", cellName(Q.cells))); save();
+  });
+  on("copyBtn", "click", function () {
+    var out = [cellName(Q.sel, true)], b = this;
+    Object.keys(Q.sets).forEach(function (d) {
+      out.push("", t(d === "up" ? "uptrend" : "downtrend"));
+      Q.sets[d].filter(function (n) { return !Q.date || n > Q.sel; }).forEach(function (n) { out.push(cellName(n, true)); });
+    });
+    var fail = function () { say(t("copyFail")); };
+    try {
+      navigator.clipboard.writeText(out.join("\n")).then(function () {
+        b.textContent = t("copied"); setTimeout(function () { b.textContent = t(Q.date ? "copyDates" : "copyPrices"); }, 1600);
+      }, fail);
+    } catch (e) { fail(); }
   });
 
-  syncControls();
-  build(!S.fs);
+  on("startDate", "change", function () {
+    if (isNaN(G.parseISO(this.value))) return say(t("badDate"));
+    /* Keep the chosen date and the last date in place when the start moves. */
+    var ms = msAt(Q.sel), last = msAt(Q.cells), s0 = G.parseISO(this.value);
+    S.startDate = this.value;
+    S.dcells = last > s0 ? cellsUntil(s0, last, S.unit) : 361;
+    S.dsel = ms > s0 ? cellsUntil(s0, ms, S.unit) : 1;
+    say(""); build(); save();
+  });
+  on("untilDate", "change", function () {
+    var ms = G.parseISO(this.value);
+    if (isNaN(ms)) return say(t("badDate"));
+    if (ms <= Q.startMs) return say(t("badEnd"));
+    S.dcells = cellsUntil(Q.startMs, ms, S.unit); say(""); build(); save();
+  });
+  on("unit", "change", function () {
+    var ms = want || msAt(Q.sel);
+    S.unit = this.value;
+    S.dcells = 0; S.dsel = G.cellForDate(Q.startMs, ms, S.unit, MAX_CELLS) || 1;
+    if (S.dsel === 1) S.dsel = 2;
+    build(); save();
+    want = ms;
+  });
+  ["start", "end", "step"].forEach(function (k) {
+    on(k, "change", function () {
+      var v = parseFloat(this.value), next = { start: S.start, end: S.end, step: S.step };
+      next[k] = v;
+      var bad = !isFinite(v) ? "badNum" : next.step <= 0 ? "badStep" : next.end <= next.start ? "badEnd" : "";
+      if (bad) { this.value = S[k]; return say(t(bad)); }
+      var was = Q.start + (Q.sel - 1) * Q.step;
+      S[k] = v; S.sel = G.cellFor(was, S.start, S.step, MAX_CELLS) || 2;
+      say(""); build(); save();
+    });
+  });
+  on("showNums", "change", redo("showNums", function (e) { return e.checked; }));
+  on("shade", "change", redo("shade", function (e) { return +e.value; }));
+  ["lines", "tangents", "showArrows"].forEach(function (k) { on(k, "change", function () { S[k] = this.checked; overlay(); save(); }); });
+  on("showLevels", "change", function () { S.showLevels = this.checked; renderLevels(); legend(); save(); });
+  on("from", "input", renderLevels);
+  on("every", "change", function () { S.every = +this.value; renderLevels(); save(); });
+  on("turns", "change", function () { S.turns = +this.value; renderLevels(); save(); });
+  on("scale", "change", function () { S.scale = this.value; renderLevels(); save(); });
+  on("clearMarks", "click", function () { var old = Object.keys(S.marks); S.marks = {}; old.forEach(paint); renderMarks(); save(); });
+  on("reset", "click", function () { var lang = S.lang; S = defaults(); S.lang = lang; say(""); build(); save(); });
+
+  var grid = $("grid"), tip = $("tip");
+  function cellOf(e) { var el = e.target.closest && e.target.closest(".c"); return el ? el._n : 0; }
+  grid.addEventListener("click", function (e) { var n = cellOf(e); if (n) { say(""); select(n); } });
+  grid.addEventListener("dblclick", function (e) { var n = cellOf(e); if (n) mark(n, S.marks[n] ? null : S.markColor); });
+  grid.addEventListener("keydown", function (e) {
+    var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    var c = G.coords(Q.sel), x = c[0] + d[0], y = c[1] + d[1];
+    if (Math.max(Math.abs(x), Math.abs(y)) <= Q.R) select(G.numberAt(x, y), true);
+  });
+  grid.addEventListener("pointermove", function (e) {
+    var n = e.pointerType === "mouse" ? cellOf(e) : 0;
+    tip.hidden = !n;
+    if (!n) return;
+    if (tip._n !== n || tip._s !== Q.sel) {
+      tip._n = n; tip._s = Q.sel; tip.textContent = "";
+      tip.append(node("b", "", cellName(n, true)));
+      var bits = [];
+      if (Q.date) bits.push(n > Q.sel ? laterText(n - Q.sel) : S.unit === "day" ? t("dayNo", n) : t("cellNo", n));
+      if (Q.trend[n]) bits.push(t({ up: "tUp", down: "tDown", both: "tBoth" }[Q.trend[n]]));
+      if (S.showLevels && Q.lv[n]) bits.push(t("tLv") + " " + Q.lv[n]);
+      if (bits.length) tip.append(node("span", "", bits.join(" · ")));
+    }
+    var w = tip.offsetWidth, x = e.clientX + 16, y = e.clientY + 18;
+    tip.style.left = (x + w > innerWidth - 8 ? e.clientX - w - 12 : x) + "px";
+    tip.style.top = (y + tip.offsetHeight > innerHeight - 8 ? e.clientY - tip.offsetHeight - 12 : y) + "px";
+  });
+  grid.addEventListener("pointerleave", function () { tip.hidden = true; });
+
+  var lastW = 0, lastH = 0;
+  var ro = new ResizeObserver(function () {
+    var w = $("wrap").clientWidth, h = innerHeight;
+    if (!Q || S.cell || (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < 120)) return;
+    lastW = w; lastH = h; size(); reveal(Q.sel);
+  });
+
+  function start(kept) {
+    try { merge(S, readJSON(localStorage.getItem(KEY) || "{}")); } catch (e) { /* storage unavailable */ }
+    merge(S, readJSON($("gann-init").textContent));
+    merge(S, kept || {});
+    if (!WORDS[S.lang]) S.lang = "en";
+    if (["Next", "Levels", "Set"].indexOf(S.tab) < 0) S.tab = "Next";
+    if (!(S.step > 0) || !(S.end > S.start)) { S.start = 1; S.end = 441; S.step = 1; }
+    build();
+    ro.observe($("wrap"));
+  }
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(function () { return S; });
+  if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
 })();
 </script>
-
 </body>
 </html>
